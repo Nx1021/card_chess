@@ -1,0 +1,132 @@
+{
+  "Base": {
+    "cost": { "mineral": 0, "gas": 0 },
+    "pre_tech": [],
+    "mutex_tech": [],
+    "unlocked": true, 
+    "icon": "icons/tech/Base.png"
+  },
+  "ChineseBase": {
+    "cost": { "mineral": 0, "gas": 0 },
+    "pre_tech": ["Base"],
+    "mutex_tech": [],
+    "icon": "icons/tech/ChineseBase.png"    
+  },
+  "EuropeanBase": {
+    "cost": { "mineral": 0, "gas": 0 },
+    "pre_tech": ["Base"],
+    "mutex_tech": [],
+    "icon": "icons/tech/EuropeanBase.png"    
+  },
+  "JapaneseBase": {
+    "cost": { "mineral": 0, "gas": 0 },
+    "pre_tech": ["Base"],
+    "mutex_tech": [],
+    "icon": "icons/tech/JapaneseBase.png"    
+  },
+  "NomadicBase": {
+    "cost": { "mineral": 0, "gas": 0 },
+    "pre_tech": ["Base"],
+    "mutex_tech": [],
+    "icon": "icons/tech/NomadicBase.png"    
+  },
+  "ShadowBase": {
+    "cost": { "mineral": 0, "gas": 0 },
+    "pre_tech": ["Base"],
+    "mutex_tech": [],
+    "icon": "icons/tech/ShadowBase.png"    
+  },
+  "EngineerBase": {
+    "cost": { "mineral": 0, "gas": 0 },
+    "pre_tech": ["Base"],
+    "mutex_tech": [],
+    "icon": "icons/tech/EngineerBase.png"    
+  },
+  "TripDirectionSoldier": {
+    "cost": { "mineral": 0, "gas": 0 },
+    "pre_tech": ["Base"],
+    "mutex_tech": [],
+    "unlocked": true,
+    "icon": "icons/tech/TripDirectionSoldier.png"
+  },
+  "EuropeanSoldier": {
+    "cost": { "mineral": 0, "gas": 0 },
+    "pre_tech": ["Base", "EuropeanBase"],
+    "mutex_tech": [],
+    "icon": "icons/EuropeanSoldier.png"
+  },
+  "Mine": {
+    "cost": { "mineral": 0, "gas": 0 },
+    "pre_tech": ["Base"],
+    "mutex_tech": [],
+    "unlocked": true,
+    "icon": "icons/tech/Mine.png"
+  },
+  "BlacksmithShop": {
+    "cost": { "mineral": 100, "gas": 0 },
+    "pre_tech": ["Base"],
+    "mutex_tech": [],
+    "icon": "icons/tech/BlacksmithShop.png"
+  },
+  "Barracks": {
+    "cost": { "mineral": 100, "gas": 0 },
+    "pre_tech": ["Base"],
+    "mutex_tech": [],
+    "icon": "icons/tech/Barracks.png"
+  },
+  "ChevalDeFrise": {
+    "cost": { "mineral": 0, "gas": 0 },
+    "pre_tech": ["Barracks"],
+    "mutex_tech": [],
+    "icon": "icons/ChevalDeFrise.png"
+  },
+  "QuatDirectionSoldier": {
+    "cost": { "mineral": 0, "gas": 0 },
+    "pre_tech": ["BlacksmithShop"],
+    "mutex_tech": [],
+    "icon": "icons/QuatDirectionSoldier.png"
+  },
+  "Guard":{
+    "cost": { "mineral": 0, "gas": 0 },
+    "pre_tech": ["Barracks", "BlacksmithShop"],
+    "mutex_tech": [],
+    "icon": "icons/Guard.png"
+  },
+  "BarracksAncillary_Upgrade": {
+    "cost": { "mineral": 0, "gas": 0 },
+    "pre_tech": ["Barracks", "EuropeanBase"],
+    "mutex_tech": [],
+    "icon": "icons/BarracksAncillary_Upgrade.png"
+  },
+  "Stable" :{
+    "cost": { "mineral": 100, "gas": 0 },
+    "pre_tech": ["Base"],
+    "mutex_tech": [],
+    "icon": "icons/Stable.png"
+  },
+  "Knight": {
+    "cost": { "mineral": 0, "gas": 0 },
+    "pre_tech": ["Stable"],
+    "mutex_tech": [],
+    "icon": "icons/Knight.png"
+  },
+  "StabelAncillary_Escape": {
+    "cost": { "mineral": 50, "gas": 0 },
+    "pre_tech": ["Stable"],
+    "mutex_tech": [],
+    "icon": "icons/StabelAncillary_Escape.png"
+  },
+  "StabelAncillary_Ramble": {
+    "cost": { "mineral": 50, "gas": 0 },
+    "pre_tech": ["Stable"],
+    "mutex_tech": [],
+    "icon": "icons/StabelAncillary_Ramble.png"
+  },
+  "StabelAncillary_Avatar": {
+    "cost": { "mineral": 50, "gas": 0 },
+    "pre_tech": ["Stable", "NomadicBase"],
+    "mutex_tech": [],
+    "icon": "icons/StabelAncillary_Avatar.png"
+  }
+
+}

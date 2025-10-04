@@ -1,0 +1,10 @@
+outputs/
+datasets/
+test_data/
+*.pyc
+*.pyo
+*.pyd
+*.pt
+*.npy
+*.npz
+__pycache__/

@@ -1,0 +1,76 @@
+{
+    "default": {
+        "theme_luminance": "dark",
+
+        "global_bg": [24, 24, 24],
+
+        "normal_bg": [31, 31, 31],
+        "hovered_bg": [49, 49, 49],
+        "pressed_bg": [49, 49, 49],
+        "active_bg":  [0, 150, 0],
+        "disabled_bg": [128, 128, 128],
+        
+        "normal_text": [124, 124, 124],
+        "hovered_text": [156, 156, 156],
+        "pressed_text": [156, 156, 156],
+        "disabled_text": [200, 200, 200],
+        "selected_text": [255, 255, 255],
+        "active_text": [255, 255, 255],
+        
+        "normal_border": [24, 24, 24],
+        "hovered_border": [24, 24, 24],
+        "pressed_border": [24, 24, 24],
+        "disabled_border": [200, 200, 200],
+        "selected_border": [255, 255, 255],
+        "active_border": [255, 255, 255],
+        
+        "normal_text_shadow": [0, 0, 0],
+        "hovered_text_shadow": [0, 0, 0],
+        "disabled_text_shadow": [150, 150, 150],
+        "selected_text_shadow": [0, 0, 0],
+        "active_text_shadow": [0, 0, 0],
+        
+        "font": {
+            "name": "Microsoft YaHei",
+            "size": 30,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikethrough": false
+        },
+        
+        "images": {},
+        
+        "misc": {}
+    },
+    "sub_interface_button": {
+        "font": {
+            "name": "Microsoft YaHei",
+            "size": 20,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikethrough": false
+        }        
+    },
+    "chessboard": {
+        "hovered_border": [97, 97, 97],
+        "pressed_border": [0, 78, 212],
+        "active_border":  [140, 220, 240],
+
+        "line_color": [157, 157, 157],
+        "odd_box_color": [55, 55, 55],
+        "even_box_color": [31, 31, 31]
+    },
+    "card": {
+        "normal_bg": [31, 31, 31],
+        "hovered_bg": [55, 55, 55],
+        "pressed_bg": [4, 57, 94],
+        "active_bg":  [4, 57, 94],
+        "disabled_bg": [24, 24, 24],
+
+        "normal_border": [157, 157, 157],
+        "hovered_border": [255, 255, 255],
+        "pressed_border": [0, 120, 212]
+    }
+}

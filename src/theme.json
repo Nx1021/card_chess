@@ -1,0 +1,10 @@
+{
+    "button": {
+        "normal_bg": "#333333",
+        "hovered_bg": "#555555",
+        "pressed_bg": "#777777",
+        "normal_text": "#FFFFFF",
+        "normal_font": "C:/Windows/Fonts/msyh.ttc",
+        "font_size": 30
+    }
+}

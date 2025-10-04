@@ -1,0 +1,65 @@
+{
+    "TripDirectionSoldier": {
+        "cost": { "mineral": 50, "gas": 0 },
+        "hp": 50,
+        "attack": 100,
+        "text": {"cn": "三向兵", "en": "Triple Direction Soldier"},
+        "icon": "icons/piece/TripDirectionSoldier.png"
+    },
+    "BlacksmithShop": {
+        "cost": { "mineral": 100, "gas": 0 },
+        "hp": 500,
+        "attack": 0,
+        "text": {"cn": "铁匠铺", "en": "Blacksmith Shop"},
+        "icon": "icons/piece/BlacksmithShop.png"
+    },
+    "Stable": {
+        "cost": { "mineral": 100, "gas": 0 },
+        "hp": 500,
+        "attack": 0,
+        "text": {"cn": "马厩", "en": "Stable"},
+        "icon": "icons/piece/Stable.png"
+    },
+    "Mine": {
+        "cost": { "mineral": 0, "gas": 0 },
+        "hp": 300,
+        "attack": 0,
+        "text": {"cn": "矿场", "en": "Mine"},
+        "icon": "icons/piece/Mine.png"
+    },
+    "Barracks": {
+        "cost": { "mineral": 100, "gas": 0 },
+        "hp": 500,
+        "attack": 0,
+        "text": {"cn": "兵营", "en": "Barracks"},
+        "icon": "icons/piece/Barracks.png"
+    },
+    "ChevalDeFrise": {
+        "cost": { "mineral": 0, "gas": 0 },
+        "hp": 200,
+        "attack": 0,
+        "text": {"cn": "拒马", "en": "Cheval De Frise"},
+        "icon": "icons/piece/ChevalDeFrise.png"
+    },
+    "QuatDirectionSoldier": {
+        "cost": { "mineral": 80, "gas": 0 },
+        "hp": 50,
+        "attack": 100,
+        "text": {"cn": "四向兵", "en": "Quad Direction Soldier"},
+        "icon": "icons/piece/QuatDirectionSoldier.png"
+    },
+    "Guard":{
+        "cost": { "mineral": 70, "gas": 0 },
+        "hp": 50,
+        "attack": 120,
+        "text": {"cn": "守卫", "en": "Guard"},
+        "icon": "icons/piece/Guard.png"
+    },
+    "Knight": {
+        "cost": { "mineral": 150, "gas": 0 },
+        "hp": 50,
+        "attack": 100,
+        "text": {"cn": "骑士", "en": "Knight"},
+        "icon": "icons/piece/Knight.png"
+    }
+}
