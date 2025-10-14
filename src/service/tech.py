@@ -1,12 +1,9 @@
 from __future__ import annotations
-from typing import Dict, List, Tuple
+from typing import Dict, List, Tuple, Generator
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyArrowPatch, Circle
 from collections import defaultdict, deque
-try:
-    from .resource import Resource
-except ImportError:
-    from resource import Resource
+from .resource import Resource
 
 
 import math
@@ -14,19 +11,55 @@ import heapq
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyArrowPatch, Circle
+from copy import deepcopy
 
 
 class TechNode:
+    tree_json_dict = {}
+
     def __init__(self) -> None:
         self.name = ""
         self._is_reached = False
-        self.cost = Resource()                          # 研究该科技所需资源
+        self.icon = ""                                   # 图标路径
+        self.text: Dict[str, str] = {}                      # 多语言名称
 
         self.pre_techs: list["TechNode"] = []           # 前置科技
         self.mutex_techs: list["TechNode"] = []         # 互斥科技
 
+        self.children: list["TechNode"] = []   # 该科技支持的科技（用于树结构）
+
     def __repr__(self) -> str:
-        return f"TechNode {self.name}, {self._is_reached}, cost={self.cost}, pre_techs={self.pre_techs}, mutex_techs={self.mutex_techs})"
+        return f"TechNode {self.name}, {self._is_reached}, pre_techs={self.pre_techs}, mutex_techs={self.mutex_techs})"
+
+    def __copy__(self) -> "TechNode":
+        return self.from_dict(self.to_dict())
+
+    def copy(self) -> "TechNode":
+        return self.__copy__()
+
+    def _traverse(self) -> Generator["TechNode", None, None]:
+        """前序遍历所有前置节点（含自己），用于搜索"""
+        yield self
+        for child in self.children:
+            yield from child._traverse()
+
+    def find(self, name:str) -> "TechNode":
+        """在前置节点中查找指定名字的节点"""
+        for node in self._traverse():
+            if node.name == name:
+                return node
+        raise ValueError(f"Tech '{name}' not found in pre_techs of '{self.name}'")
+
+    def add_child(self, child:"TechNode"):
+        if child not in self.children:
+            self.children.append(child)
+        if self not in child.pre_techs:
+            child.pre_techs.append(self)
+
+    def remove_child(self, child:"TechNode"):
+        if child in self.children:
+            self.children.remove(child)
+            child.pre_techs.remove(self)
 
     @property
     def is_reached(self) -> bool:
@@ -56,7 +89,7 @@ class TechNode:
         pass
 
     @classmethod
-    def build_from_json(cls, data: Dict[str, dict]) -> Dict[str, "TechNode"]:
+    def build_from_json(cls, data: Dict[str, dict]) -> tuple[Dict[str, "TechNode"], "TechNode"]:
         """
         读取如上 JSON，返回 {name: TechNode} 的映射。
         会：
@@ -64,37 +97,24 @@ class TechNode:
           2) 解析 pre_tech/supported_tech/mutex_tech 名称 -> 对象引用
           3) 自动补齐互斥为对称关系（单边写也可）
         """
+        cls.tree_json_dict = data
         # ---------- 第一遍：创建节点并填充基本字段 ----------
         nodes: Dict[str, TechNode] = {}
         # 临存名字关系，二遍解析
         rel_pre: Dict[str, List[str]] = {}
-        rel_supp: Dict[str, List[str]] = {}
         rel_mutex: Dict[str, List[str]] = {}
 
         for name, conf in data.items():
             node = cls()
             node.name = name
-
-            # cost：兼容 Resource(mineral=?, gas=?) 或属性赋值两种写法
-            cost_conf = (conf.get("cost") or {})
-            mineral = int(cost_conf.get("mineral", 0))
-            gas = int(cost_conf.get("gas", 0))
-            try:
-                node.cost = Resource(mineral=mineral, gas=gas)  # 优先用 kwargs
-            except TypeError:
-                # 退而求其次：属性赋值
-                node.cost = Resource()
-                # 如果 Resource 没有这两个属性，可按你的 Resource 类自行调整
-                if hasattr(node.cost, "mineral"):
-                    setattr(node.cost, "mineral", mineral)
-                if hasattr(node.cost, "gas"):
-                    setattr(node.cost, "gas", gas)
-
+            
+            node._is_reached = bool(conf.get("is_reached", False))
             node.icon = conf.get("icon", "")
+
+            node.text = conf.get("text", {})
 
             nodes[name] = node
             rel_pre[name] = list(conf.get("pre_tech", []) or [])
-            rel_supp[name] = list(conf.get("supported_tech", []) or [])
             rel_mutex[name] = list(conf.get("mutex_tech", []) or [])
 
         # ---------- 第二遍：把名字解析成对象引用 ----------
@@ -111,14 +131,87 @@ class TechNode:
             # 互斥（先按单边建立）
             node.mutex_techs = [get_node(tn) for tn in rel_mutex[name]]
 
+            # 支持（反向建立前置）
+            for pre_node in node.pre_techs:
+                pre_node.add_child(node)
+
         # ---------- 互斥对称性补齐 ----------
         for name, node in nodes.items():
             for mt in node.mutex_techs:
                 if node not in mt.mutex_techs:
                     mt.mutex_techs.append(node)
 
-        return nodes
+        return nodes, nodes[list(nodes.keys())[0]]  # 返回所有节点 + 根节点（第一个）
     
+    def get_info(self) -> dict:
+        return {
+            "name": self.name,
+            "text": self.text,
+            "is_reached": self.is_reached,
+            "is_locked": self.is_locked(),
+            "is_available": self.is_available(),
+            "icon": self.icon,
+            "pre_techs": [t for t in self.pre_techs],
+            "mutex_techs": [t for t in self.mutex_techs],
+        }
+
+    def to_dict(self) -> dict:
+        tree_json_dict_copy = deepcopy(self.__class__.tree_json_dict)
+        for node in self._traverse():
+            tree_json_dict_copy[node.name]["is_reached"] = node.is_reached
+        return tree_json_dict_copy
+    
+    @classmethod
+    def from_dict(cls, data: dict) -> "TechNode":
+        nodes, root = cls.build_from_json(data)
+        return root
+    
+    def to_2d_list(self) -> List[List["TechNode"]]:
+        """
+        将当前节点及其所有子节点按层级组织为二维列表：
+        - layers[0] 为当前节点所在层（一般就是自身）
+        - layers[1] 为第一层子节点
+        - ...
+        - 外层列表从低到高（深度从小到大）
+        
+        说明：
+        - 若某个节点有多个父节点，只会被放入其“首次发现”的最浅层级。
+        - 若想排除自身，可在调用处使用 result[1:]。
+        """
+        layers: List[List["TechNode"]] = []
+        if self is None:
+            return layers
+
+        # BFS 队列与已分配深度的记录
+        q = deque([self])
+        depth = {self: 0}
+        visited = set([self])   # 用于防环 & 防重复入队（共享子节点）
+
+        while q:
+            node = q.popleft()
+            d = depth[node]
+
+            # 确保层级容器存在
+            if len(layers) <= d:
+                layers.append([])
+            layers[d].append(node)
+
+            # 遍历子节点
+            for child in node.children:
+                if child not in visited:
+                    visited.add(child)  # type: ignore # 标记已访问 # typing: ignore
+                    depth[child] = d + 1 # type: ignore
+                    q.append(child) # type: ignore
+                else:
+                    # 已访问过的节点，如果之前被放在更浅层，保持原层级；
+                    # 若你想要“最深层”策略，可在这里比较并更新 depth，但一般不建议。
+                    pass
+
+        # 可选：为了稳定性，对每一层按名称排序（如需保持插入顺序可注释掉）
+        # for i in range(len(layers)):
+        #     layers[i].sort(key=lambda n: n.name)
+
+        return layers
 
 
 # --------- 工具：计算层级（按最长前置路径） ---------
@@ -512,14 +605,14 @@ def visualize_tech_tree(nodes, figsize=(12, 12), show_cost=True, save_path: str 
 
     plt.show()
 
-if __name__ == "__main__":
-    import json
-    with open("src/service/config/tech.json", "r", encoding="utf-8") as f:
-        data = json.load(f)
-    nodes = TechNode.build_from_json(data)
+# if __name__ == "__main__":
+#     import json
+#     with open("src/service/config/tech.json", "r", encoding="utf-8") as f:
+#         data = json.load(f)
+#     nodes = TechNode.build_from_json(data)
 
-    # 标记部分已研究，演示颜色
-    nodes["Barracks"].set_reached(True)
-    nodes["Mine"].set_reached(True)
+#     # 标记部分已研究，演示颜色
+#     nodes["Barracks"].set_reached(True)
+#     nodes["Mine"].set_reached(True)
 
-    visualize_tech_tree(nodes, figsize=(12, 12), show_cost=True)
+#     visualize_tech_tree(nodes, figsize=(12, 12), show_cost=True)

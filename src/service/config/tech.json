@@ -1,132 +1,132 @@
 {
   "Base": {
-    "cost": { "mineral": 0, "gas": 0 },
     "pre_tech": [],
     "mutex_tech": [],
     "unlocked": true, 
-    "icon": "icons/tech/Base.png"
+    "icon": "icons/tech/Base.png",
+    "text": {"cn": "基础", "en": "BaseTech"}
   },
   "ChineseBase": {
-    "cost": { "mineral": 0, "gas": 0 },
     "pre_tech": ["Base"],
     "mutex_tech": [],
-    "icon": "icons/tech/ChineseBase.png"    
+    "icon": "icons/tech/ChineseBase.png",
+    "text": {"cn": "中国象棋", "en": "ChineseBase"}
   },
   "EuropeanBase": {
-    "cost": { "mineral": 0, "gas": 0 },
     "pre_tech": ["Base"],
     "mutex_tech": [],
-    "icon": "icons/tech/EuropeanBase.png"    
+    "icon": "icons/tech/EuropeanBase.png",
+    "text": {"cn": "国际象棋", "en": "EuropeanBase"}
   },
   "JapaneseBase": {
-    "cost": { "mineral": 0, "gas": 0 },
     "pre_tech": ["Base"],
     "mutex_tech": [],
-    "icon": "icons/tech/JapaneseBase.png"    
+    "icon": "icons/tech/JapaneseBase.png",
+    "text": {"cn": "日本将棋", "en": "JapaneseBase"}
   },
   "NomadicBase": {
-    "cost": { "mineral": 0, "gas": 0 },
     "pre_tech": ["Base"],
     "mutex_tech": [],
-    "icon": "icons/tech/NomadicBase.png"    
+    "icon": "icons/tech/NomadicBase.png",
+    "text": {"cn": "游牧", "en": "NomadicBase"}
   },
   "ShadowBase": {
-    "cost": { "mineral": 0, "gas": 0 },
     "pre_tech": ["Base"],
     "mutex_tech": [],
-    "icon": "icons/tech/ShadowBase.png"    
+    "icon": "icons/tech/ShadowBase.png",
+    "text": {"cn": "暗影", "en": "ShadowBase"}
   },
   "EngineerBase": {
-    "cost": { "mineral": 0, "gas": 0 },
     "pre_tech": ["Base"],
     "mutex_tech": [],
-    "icon": "icons/tech/EngineerBase.png"    
+    "icon": "icons/tech/EngineerBase.png",
+    "text": {"cn": "工匠", "en": "EngineerBase"}
   },
   "TripDirectionSoldier": {
-    "cost": { "mineral": 0, "gas": 0 },
     "pre_tech": ["Base"],
     "mutex_tech": [],
     "unlocked": true,
-    "icon": "icons/tech/TripDirectionSoldier.png"
+    "icon": "icons/tech/TripDirectionSoldier.png",
+    "text": {"cn": "三向兵", "en": "TripDirectionSoldier"}
   },
-  "EuropeanSoldier": {
-    "cost": { "mineral": 0, "gas": 0 },
+  "Pawn": {
     "pre_tech": ["Base", "EuropeanBase"],
     "mutex_tech": [],
-    "icon": "icons/EuropeanSoldier.png"
+    "icon": "icons/Pawn.png",
+    "text": {"cn": "国象兵", "en": "Pawn"}
   },
   "Mine": {
-    "cost": { "mineral": 0, "gas": 0 },
     "pre_tech": ["Base"],
     "mutex_tech": [],
     "unlocked": true,
-    "icon": "icons/tech/Mine.png"
+    "icon": "icons/tech/Mine.png",
+    "text": {"cn": "矿场", "en": "Mine"}
   },
   "BlacksmithShop": {
-    "cost": { "mineral": 100, "gas": 0 },
     "pre_tech": ["Base"],
     "mutex_tech": [],
-    "icon": "icons/tech/BlacksmithShop.png"
+    "icon": "icons/tech/BlacksmithShop.png",
+    "text": {"cn": "铁匠铺", "en": "BlacksmithShop"}
   },
   "Barracks": {
-    "cost": { "mineral": 100, "gas": 0 },
     "pre_tech": ["Base"],
     "mutex_tech": [],
-    "icon": "icons/tech/Barracks.png"
+    "icon": "icons/tech/Barracks.png",
+    "text": {"cn": "兵营", "en": "Barracks"}
   },
   "ChevalDeFrise": {
-    "cost": { "mineral": 0, "gas": 0 },
     "pre_tech": ["Barracks"],
     "mutex_tech": [],
-    "icon": "icons/ChevalDeFrise.png"
+    "icon": "icons/ChevalDeFrise.png",
+    "text": {"cn": "拒马", "en": "Cheval De Frise"}
   },
   "QuatDirectionSoldier": {
-    "cost": { "mineral": 0, "gas": 0 },
     "pre_tech": ["BlacksmithShop"],
     "mutex_tech": [],
-    "icon": "icons/QuatDirectionSoldier.png"
+    "icon": "icons/QuatDirectionSoldier.png",
+    "text": {"cn": "四向兵", "en": "Quad Direction Soldier"}
   },
   "Guard":{
-    "cost": { "mineral": 0, "gas": 0 },
     "pre_tech": ["Barracks", "BlacksmithShop"],
     "mutex_tech": [],
-    "icon": "icons/Guard.png"
+    "icon": "icons/Guard.png",
+    "text": {"cn": "守卫", "en": "Guard"}
   },
   "BarracksAncillary_Upgrade": {
-    "cost": { "mineral": 0, "gas": 0 },
     "pre_tech": ["Barracks", "EuropeanBase"],
     "mutex_tech": [],
-    "icon": "icons/BarracksAncillary_Upgrade.png"
+    "icon": "icons/BarracksAncillary_Upgrade.png",
+    "text": {"cn": "升级", "en": "BarracksAncillary_Upgrade"}
   },
   "Stable" :{
-    "cost": { "mineral": 100, "gas": 0 },
     "pre_tech": ["Base"],
     "mutex_tech": [],
-    "icon": "icons/Stable.png"
+    "icon": "icons/Stable.png",
+    "text": {"cn": "马厩", "en": "Stable"}
   },
   "Knight": {
-    "cost": { "mineral": 0, "gas": 0 },
     "pre_tech": ["Stable"],
     "mutex_tech": [],
-    "icon": "icons/Knight.png"
+    "icon": "icons/Knight.png",
+    "text": {"cn": "骑士", "en": "Knight"}
   },
-  "StabelAncillary_Escape": {
-    "cost": { "mineral": 50, "gas": 0 },
+  "StabelAncillary_Breakout": {
     "pre_tech": ["Stable"],
     "mutex_tech": [],
-    "icon": "icons/StabelAncillary_Escape.png"
+    "icon": "icons/StabelAncillary_Breakout.png",
+    "text": {"cn": "突围", "en": "StabelAncillary_Breakout"}
   },
   "StabelAncillary_Ramble": {
-    "cost": { "mineral": 50, "gas": 0 },
     "pre_tech": ["Stable"],
     "mutex_tech": [],
-    "icon": "icons/StabelAncillary_Ramble.png"
+    "icon": "icons/StabelAncillary_Ramble.png",
+    "text": {"cn": "漫步", "en": "StabelAncillary_Ramble"}
   },
   "StabelAncillary_Avatar": {
-    "cost": { "mineral": 50, "gas": 0 },
     "pre_tech": ["Stable", "NomadicBase"],
     "mutex_tech": [],
-    "icon": "icons/StabelAncillary_Avatar.png"
+    "icon": "icons/StabelAncillary_Avatar.png",
+    "text": {"cn": "化身", "en": "StabelAncillary_Avatar"}
   }
 
 }

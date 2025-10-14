@@ -125,3 +125,21 @@ class Timer:
         minutes = int(t) // 60
         seconds = int(t) % 60
         return f"{minutes:02}:{seconds:02}"
+
+    def to_dict(self) -> dict:
+        return {
+            "threshold": self.threshold,
+            "running": self._running,
+            "paused": self._paused,
+            "start_ms": self._start_ms,
+            "accum_ms": self._accum_ms
+        }
+    
+    @classmethod
+    def from_dict(cls, data: dict) -> "Timer":
+        timer = cls(data.get("threshold", None))
+        timer._running = data.get("running", False)
+        timer._paused = data.get("paused", False)
+        timer._start_ms = data.get("start_ms", 0)
+        timer._accum_ms = data.get("accum_ms", 0)
+        return timer

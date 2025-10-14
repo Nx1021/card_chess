@@ -5,6 +5,9 @@ class Resource:
         self.mineral:int = mineral  # 资源数量
         self.gas:int     = gas  # 资源数量
 
+    def __copy__(self) -> "Resource":
+        return Resource(self.mineral, self.gas)
+
     def add(self, resource:"Resource"):
         self.mineral += resource.mineral
         self.gas     += resource.gas
@@ -36,3 +39,12 @@ class Resource:
     def set_gas(self, amount:Optional[int]) -> None:
         if isinstance(amount, int) and amount >= 0:
             self.gas = amount
+
+    def to_dict(self) -> dict:
+        return {"mineral": self.mineral, "gas": self.gas}
+    
+    @classmethod
+    def from_dict(cls, data:dict) -> "Resource":
+        mineral = data.get("mineral", 0)
+        gas     = data.get("gas", 0)
+        return cls(mineral, gas)

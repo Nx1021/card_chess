@@ -62,6 +62,15 @@
         "odd_box_color": [55, 55, 55],
         "even_box_color": [31, 31, 31]
     },
+    "chessboard_movement": {
+        "normal_bg": [97, 97, 97],
+        "hovered_bg": [157, 157, 157],
+        "pressed_bg": [0, 78, 212],
+
+        "line_color": [157, 157, 157],
+        "odd_box_color": [55, 55, 55],
+        "even_box_color": [31, 31, 31]
+    },
     "card": {
         "normal_bg": [31, 31, 31],
         "hovered_bg": [55, 55, 55],
