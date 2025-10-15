@@ -562,14 +562,38 @@ class Entity(CardChessObject, abc.ABC):
         self.set_camp(camp)
         self.buff:list[BuffBase]   = [x() for x in self.cls_buff_dict.values()] # 按顺序实例化所有Buff
 
+        self._attribute_changed = False  # 属性是否发生变化
+
         self._buff_resource_cost = Resource()  # 临时资源消耗，用于计算总消耗
 
         self._entitized = False  # 是否已经实体化
 
+        self._parent:Optional["Entity"] = None  # 父实体
         self._sub_entities:list[Entity] = []  # 子实体列表
 
         self.create_action_tree()
 
+    @property
+    def attribute_changed(self) -> bool:
+        return self._attribute_changed
+    
+    def set_attribute_changed(self, changed:bool=True):
+        self._attribute_changed = changed
+        if self._parent is not None:
+            self._parent.set_attribute_changed(changed)
+
+    def check_attribute_changed(self, self_only = False) -> bool:
+        if self._attribute_changed:
+            self._attribute_changed = False
+            result = True
+        else:
+            result = False
+            
+        if not self_only:
+            for entity in self._sub_entities:
+                result = result | entity.check_attribute_changed(False)
+        return result
+        
     def get_text(self, language:str="cn") -> str:
         return self.cls_text.get(language, "")
     
@@ -692,6 +716,7 @@ class Entity(CardChessObject, abc.ABC):
     def update(self):
         self._clear_last_attribute()
         self.apply_buff()
+        self.set_attribute_changed(False)
     
     def operate_piece(self, source_piece:"PieceBase", target_piece:Optional["PieceBase"], node:ActionNode):
         raise NotImplementedError("This method should be implemented in subclasses")
@@ -1241,7 +1266,7 @@ class CampBase(CardChessObject):
     def is_configering(self) -> bool:
         return self._card_configering is not None
 
-    def card_to_config(self, card: PieceBase|int):
+    def card_to_config(self, card: PieceBase|int, position:np.ndarray):
         if isinstance(card, int):
             card_idx = card
             _card = self._get_card(card_idx)
@@ -1250,14 +1275,26 @@ class CampBase(CardChessObject):
             _card = card
         
         # 判断与该卡牌绑定的科技是否解锁
+        if _card.is_tech_researched() is False:
+            print("科技未解锁，无法配置")
+            return
+        if _card.is_affordable() is False:
+            print("资源不足，无法配置")
+            return
 
         self._card_in_hand.pop(_card.obj_id_name)
         self._card_configering = _card  # 进入配置状态
+        
+        assert self.board is not None, "Camp's board is not set"
+        self.board.place_piece(_card, position)
+        
+        return _card
     
     def cancel_config_card(self):
         if self.is_configering:
+            # 还原到手牌的最后
             assert self._card_configering is not None
-            self.take_in_card(self._card_configering)  # 放回手牌
+            self._card_in_hand.insert(-1, self._card_configering.obj_id_name, self._card_configering)
             self._card_configering = None
 
     def find_card_index(self, card: PieceBase) -> int:

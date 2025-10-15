@@ -2178,6 +2178,8 @@ class BackgroundBliter(Generic[CCGUITYPE]):
         self.pressed_image = None
         self.active_image = None
         self.disabled_image = None
+        
+        self.image_transparency = 255  # 0~255
 
     def set_blit_bg(self, value:bool):
         self.blit_bg = value
@@ -2306,6 +2308,14 @@ class BackgroundBliter(Generic[CCGUITYPE]):
         else:
             raise ValueError("state must be 'normal', 'hovered', 'pressed', 'active' or 'disabled'")
         
+    def set_image_transparency(self, alpha:int):
+        if not (0 <= alpha <= 255):
+            raise ValueError("alpha must be between 0 and 255")
+        self.image_transparency = alpha
+
+    def get_image_transparency(self) -> int:
+        return self.image_transparency
+        
     def _draw_bg(self, screen:pygame.Surface):
         # 绘制背景、边框
         state = "normal"
@@ -2328,6 +2338,7 @@ class BackgroundBliter(Generic[CCGUITYPE]):
         if image and self.get_blit_image():
             rect = screen.get_rect()
             scaled_image = pygame.transform.scale(image, rect.size)
+            scaled_image.set_alpha(self.image_transparency)
             screen.blit(scaled_image, rect)
 
 class CCGUI(_CCGUIBase[PARENT_TYPE], Generic[PARENT_TYPE]):

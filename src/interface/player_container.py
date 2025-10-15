@@ -130,6 +130,12 @@ class PlayerPanel(CCGUIBBackground[CCGUIBBackground]):
             self.get_battle().get_current_player().get_active_camp().resource.set_gas(
                 self.amount_str_to_int(self.resource_area_gas.get_current_text())
             )
+            
+    def set_console_panel(self, panel):
+        self._console_panel = panel
+        
+    def get_console_panel(self):
+        return self._console_panel
 
 
 class InfoPanel(CCGUIBBackground["ConsolePanel"]):
@@ -260,6 +266,9 @@ class InfoPanel(CCGUIBBackground["ConsolePanel"]):
                                          self.rect.height - self.BORDER_WIDTH - self.OPERATION_HEIGHT, 
                                          self.OPERATION_WIDTH, 
                                          self.OPERATION_HEIGHT), "取消") # 取消按钮
+        
+        self.location_name:Optional[str] = None
+        self._last_piece:Optional[PieceBase] = None
 
     @property
     def background_color(self):
@@ -268,16 +277,41 @@ class InfoPanel(CCGUIBBackground["ConsolePanel"]):
     def get_battle(self) -> Battle:
         return self.parent.get_battle()
     
+    def _update(self, new_time: float):
+        
+        location = self.get_current_location()
+        if location is None:
+            self._set_info(None)
+        else:
+            update = False
+            piece = location.piece
+            if (piece is None and self._last_piece is not None) or \
+                (piece is not None and self._last_piece is None):
+                update = True
+            elif piece is None and self._last_piece is None:
+                pass
+            else:
+                assert piece is not None and self._last_piece is not None
+                if piece is self._last_piece and piece.check_attribute_changed():
+                    update = True
+                elif piece is not self._last_piece:
+                    update = True
+                else:
+                    update = False
+            if update:
+                self._set_info(location)
+                self._last_piece = piece
+                
+        super()._update(new_time)
+    
     def _draw(self, screen: pygame.Surface):
         super()._draw(screen)
         # 绘制边框
         border_color = self.style.get("normal_border", (255, 255, 255))
         pygame.draw.rect(screen, border_color, self.rect, width=3)
 
-    def _set_info(self, location:Location):
-
-        piece = location.piece
-        if piece is None:
+    def _set_info(self, location:Optional[Location]):
+        if location is None or location.piece is None:
             self.name_text.set_text("")
             self.resource_mineral.set_text("")
             self.resource_gas.set_text("")
@@ -295,6 +329,7 @@ class InfoPanel(CCGUIBBackground["ConsolePanel"]):
             self.type_text.set_text("空位置")
             return
         else:
+            piece = location.piece
             self.name_text.set_text(piece.get_text(self.language))
             self.resource_mineral.set_text(str(piece.get_resource_cost().mineral))
             self.resource_gas.set_text(str(piece.get_resource_cost().gas))
@@ -304,12 +339,17 @@ class InfoPanel(CCGUIBBackground["ConsolePanel"]):
             self.reserve_txt.set_text("N/A")
             self.player_text.set_text("")
             self.camp_text.set_text(piece.get_camp().obj_id_name)
-            self.unit_icon.bg_bliter.set_image("general", self.ui_manager.load_piece_icon(piece.get_icon_name()))
+            self.unit_icon.bg_bliter.set_image("general", 
+                                               self.ui_manager.load_piece_icon(piece.get_icon_name(), 
+                                                                               self.unit_icon.rect.w, 
+                                                                               piece.is_first_mover))
             skill_buttons = [self.skill_button_1, self.skill_button_2, self.skill_button_3]
             pass
 
             self.description_text.set_text(piece.get_description(self.language))
             self.type_text.set_text("单位")
+        
+        self.set_draw_required(force=True)
 
     def set_current_location(self, location: Optional[Location|str]):
         if location is None:
@@ -331,6 +371,27 @@ class InfoPanel(CCGUIBBackground["ConsolePanel"]):
         if self.location_name is None:
             return None
         return Location.get_instance_by_type(Location, self.location_name)
+
+    def _response_ui_event(self):
+        super()._response_ui_event()
+        if self.cancel_button.check_clicked():
+            self.parent.get_chessboard_container().unlock_location()
+            selected_box_button = self.parent.get_chessboard_container().selected_box_button
+            assert selected_box_button is not None, "InfoPanel: selected_box_button is None"
+            selected_piece_button = selected_box_button.child
+            assert selected_piece_button is not None, "InfoPanel: selected_piece_button is None"
+            piece = selected_piece_button.get_piece()
+            assert piece is not None, "InfoPanel: piece is None"
+            self.parent.get_chessboard_container().deselect_location()
+            self.parent.get_chessboard_container().remove_piece_button(selected_piece_button)
+            
+            # 回到手牌
+            card_slot = self.parent.get_player_panel().card_container.card_slots[0]
+            self.parent.get_player_panel().card_container.put_down_card(None, card_slot, new_card=piece)
+            
+            # 棋盘上删除
+            # chessboard = self.parent.get_chessboard_container().chessboard
+            # chessboard.remove_piece(piece)
 
 class TechNodeButton(ButtonBase["TechTreePanel"]):
 
@@ -519,3 +580,17 @@ class ConsolePanel(CCGUIBBackground[CCGUIBBackground]):
     
     def get_tech_tree_panel(self) -> TechTreePanel:
         return self.tech_tree_panel
+    
+    def set_chessboard_container(self, chessboard_container):
+        self._chessboard_container = chessboard_container
+        
+    def get_chessboard_container(self):
+        from .chessboard_container import ChessBoardContainer
+        assert isinstance(self._chessboard_container, ChessBoardContainer)
+        return self._chessboard_container
+    
+    def set_player_panel(self, player_panel:PlayerPanel):
+        self._player_panel = player_panel
+        
+    def get_player_panel(self) -> PlayerPanel:
+        return self._player_panel

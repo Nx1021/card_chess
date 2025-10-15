@@ -12,7 +12,7 @@ pygame.init()
 pygame.mouse.set_visible(False)
 
 # 设置屏幕尺寸
-screen_width, screen_height = 1280, 960
+screen_width, screen_height = 1280, 720
 screen = pygame.display.set_mode((screen_width, screen_height))
 pygame.display.set_caption("Pygame GUI Interface")
 

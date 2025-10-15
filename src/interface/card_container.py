@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 from src.interface.gui import StyleDict
 from typing import Optional, Sequence, Union, Literal
 from .gui import ButtonBase, StyleDictParaType, _CCGUIBase, CCGUI, CCGUIManager, \
-    ButtonBase, DraggableButton, RectLike, CCGUIBBackground, TextWithIcon, TextLabel, EditableText, Animation, \
+    ButtonBase, DraggableButton, RectLike, CCGMainScreen, CCGUIBBackground, TextWithIcon, TextLabel, EditableText, Animation, \
     DraggableButtonSlot, DraggableButtonPathToSlotAnimation, DraggableButtonFlashToSlotAnimation, DissolveDownAnimation, FlashAnimation, surface_to_ndarray
 from .chessboard_container import ChessBoardBoxButton
 from ..service.cardchess_base import PieceBase
@@ -54,7 +54,7 @@ class CardSlot(DraggableButtonSlot["CardContainer", "CardUI"]):
     #         return super()._draw(screen)
 
 class CardUI(DraggableButton[CardSlot]):
-    def __init__(self, parent: CardSlot, rect: RectLike):
+    def __init__(self, parent, rect: RectLike):
         super().__init__(parent, rect, "")
         self._use_blit_cache = True
 
@@ -443,9 +443,9 @@ class CardContainer(CCGUIBBackground[CCGUIBBackground]):
     def _setup_new_card_ui(self, card_ui: CardUI, card: Optional[PieceBase] = None):
         if card is not None:
             card_ui.set_card_name(card.obj_id_name)
+        card_ui.set_card_container(self)
         card_ui.set_card_page(self.current_page)
         card_ui.set_state(CardUI.STATE_NORMAL)
-        card_ui.set_card_container(self)
         for ui in self.ui_manager.traverse_ui(self.ui_manager.mainscreen):
             # if isinstance(ui, CardSlot) and ui.parent != self.card_container:
             #     # 不是自己所在的container的卡槽
@@ -453,11 +453,15 @@ class CardContainer(CCGUIBBackground[CCGUIBBackground]):
             if isinstance(ui, ChessBoardBoxButton):
                 card_ui._chessboard_boxes.append(ui)
 
-    def create_card_ui(self, card_slot: CardSlot, rect:Optional[RectLike] = None, card: Optional[PieceBase] = None) -> CardUI:
+    def create_card_ui(self, card_slot: CardSlot|CCGMainScreen, rect:Optional[RectLike] = None, card: Optional[PieceBase] = None) -> CardUI:
         if rect is None:
             rect = card_slot.get_rel_rect()
+            rect = pygame.Rect((rect.x, rect.y), (CardContainer.CARD_WIDTH, CardContainer.CARD_HEIGHT))
         card_ui = CardUI(card_slot, rect=rect)
-        card_ui.set_card_ui_sub_idx(card_slot.slot_idx)
+        if isinstance(card_slot, CardSlot):
+            card_ui.set_card_ui_sub_idx(card_slot.slot_idx)
+        else:
+            card_ui.set_card_ui_sub_idx(-1)
         self._setup_new_card_ui(card_ui, card)
 
         return card_ui
@@ -728,13 +732,16 @@ class CardContainer(CCGUIBBackground[CCGUIBBackground]):
         if card is None or camp.board is None:
             return False
         
-        piece = self.get_camp().place_card(card, target.pos_in_board)
+        # piece = self.get_camp().place_card(card, target.pos_in_board)
+        piece = self.get_camp().card_to_config(card, target.pos_in_board)
         if piece is None:
             # 卡牌返回原位置
             return False
         
         # 创建棋子ui
         target.parent.create_piece_button_at(target)
+        target.parent.select_location(target.pos_in_board) # 选中该位置
+        target.parent.lock_location()
         
         anim = DissolveDownAnimation(card_ui, self.flash_animation_duration, cell_size=20, N = 3, disappear=True, auto_change_visibility=False)
         def on_animation_finish(anim_obj:DissolveDownAnimation[CardUI]):
@@ -764,13 +771,13 @@ class CardContainer(CCGUIBBackground[CCGUIBBackground]):
 
         return True
 
-    def put_down_card(self, card_ui: CardUI, target_slot: CardSlot, 
+    def put_down_card(self, card_ui: Optional[CardUI], target_slot: CardSlot, 
                       new_card:Optional[PieceBase] = None, use_flash_animation: bool = False) -> bool:
         assert target_slot in self.card_slots, "Target slot is not in this card container"
 
         if not new_card:
             # 在容器内移动
-            
+            assert card_ui is not None, "card_ui is None when new_card is None"
             # 后端逻辑
             self.get_camp().move_card(card_ui.card_idx_in_list,  target_slot.slot_idx_in_list)
             # 只考虑2种情况：向前挤、向后挤
@@ -786,10 +793,16 @@ class CardContainer(CCGUIBBackground[CCGUIBBackground]):
             self.get_camp().take_in_card(new_card, target_slot.slot_idx_in_list)
             forward_empty = False  # 新卡牌放入时，向后挤
 
-            card_ui = card_ui.copy(new_card)
+            if card_ui is not None:
+                # 原位置创建新的CardUI
+                card_ui = card_ui.copy(new_card)
+            else:
+                card_ui = self.create_card_ui(self.ui_manager.mainscreen, card=new_card)
+                card_ui.rect = target_slot.get_abs_rect().copy()  # 初始位置在目标位置
             card_ui.card_container = self
             self._setup_new_card_ui(card_ui, new_card)
             card_ui.dragging_release_callback()
+            
 
         self._push_card_ui(card_ui, target_slot.slot_idx, forward_empty, self.path_animation_duration, use_flash_animation)
 

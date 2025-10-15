@@ -231,7 +231,7 @@ class ChessBoardBoxButton(DraggableButtonSlot["ChessBoardContainer", "PieceButto
     def __init__(self, parent: "ChessBoardContainer", rect: pygame.Rect, pos_in_board: np.ndarray):
         super().__init__(parent, rect, "")
 
-        self.selected = False  # 是否被选中
+        self._selected = False  # 是否被选中
         self._pos_in_board = pos_in_board  # 棋盘上的位置
         self.style = self.ui_manager.get_style("chessboard")  # 使用棋盘样式
         
@@ -273,28 +273,22 @@ class ChessBoardBoxButton(DraggableButtonSlot["ChessBoardContainer", "PieceButto
             (self.parent.selected_piece_button is None or self.child == self.parent.selected_piece_button)
 
     def clicked_callback(self, event: pygame.event.Event, delta_time: float):
-        self.selected = not self.selected  # 切换选中状态
-        if self.selected:
-            for sibling in self.parent.chessboard_box_buttons:
-                if sibling != self:
-                    sibling.clear_selected() # 取消其他按钮的选中状态
-
-            self.parent.select_location(self.pos_in_board)  # 选中该位置
-
-            # 将loc对象给到 console
-            loc = self.parent.get_selected_location()
-            console_panel = self.parent.get_console_panel()
-            assert console_panel is not None, "ChessBoardBoxButton: console_panel is not set"
-            console_panel.get_info_panel().set_current_location(loc)
-
-
-            # for btn in self.parent.chessboard_movement_buttons:
-            #     btn.hide()
+        if self._selected:
+            self.parent.deselect_location()
         else:
-            self.parent.deselect_location()  # 取消选中
+            self.parent.select_location(self._pos_in_board)
+
+    def set_selected(self):
+        self._selected = True
+        
+        for sibling in self.parent.chessboard_box_buttons:
+            if sibling != self:
+                sibling.clear_selected() # 取消其他按钮的选中状态
+
+        self.set_draw_required()
 
     def clear_selected(self):
-        self.selected = False
+        self._selected = False
         self.set_draw_required()
 
     def _draw_corner(self, screen:pygame.Surface, color):
@@ -313,8 +307,8 @@ class ChessBoardBoxButton(DraggableButtonSlot["ChessBoardContainer", "PieceButto
 
     def draw_normal(self, screen:pygame.Surface):
         pygame.draw.rect(screen, self.box_color, screen.get_rect())
-        if self.selected and self.is_enabled():
-            self._draw_corner(screen, self.selected_color if self.selected else (0, 0, 0))
+        if self._selected and self.is_enabled():
+            self._draw_corner(screen, self.selected_color if self._selected else (0, 0, 0))
 
     def draw_hovered(self, screen:pygame.Surface):
         pygame.draw.rect(screen, self.box_color, screen.get_rect())
@@ -400,7 +394,17 @@ class PieceButton(DraggableButton[ChessBoardBoxButton]):
     #     return super().is_visible(relative_to) and self._piece is not None    
 
     def _draw(self, screen):
-        return super()._draw(screen)
+        piece = self.get_piece()
+        if piece is None:
+            return  # 不绘制
+        else:
+            if piece.is_entitized():
+                # 绘制棋子图标
+                self.bg_bliter.set_image_transparency(255)  # 半透明
+            else:
+                # 绘制棋子半透明图标
+                self.bg_bliter.set_image_transparency(128)  # 半透明
+            return super()._draw(screen)
 
     def _select(self, value:Optional[bool] = None, assign:bool = False):
         if value is not None:
@@ -643,6 +647,7 @@ class ChessBoardContainer(CCGUIBBackground[CCGUIBBackground]):
         chessboardgrid_h = max(self.vertices_pixel_positions[:, 1]) - chessboardgrid_y + self.cell_size
         # self.chessboardgrid = ChessBoardGrid(self, rect=pygame.Rect((chessboardgrid_x, chessboardgrid_y), (chessboardgrid_w, chessboardgrid_h)))
 
+        self._selected_box_button_locked = False
         self._selected_box_button:Optional[ChessBoardBoxButton] = None  # 当前选中的棋子按钮
         self._selected_piece_button:Optional[PieceButton] = None  # 当前选中的棋子按钮
         self._actived_movement_buttons: list[MovementButton] = []  # 当前激活的移动按钮
@@ -654,12 +659,17 @@ class ChessBoardContainer(CCGUIBBackground[CCGUIBBackground]):
         return self._console_panel
     
     def set_console_panel(self, panel):
+        from .player_container import ConsolePanel
+        assert isinstance(panel, ConsolePanel)
         self._console_panel = panel
+        panel.set_chessboard_container(self)
 
     def get_selected_location(self) -> Optional[Location]:
         return self.chessboard.get_selected_location()
 
     def select_location(self, pos:np.ndarray):
+        if self._selected_box_button_locked: # and (self._selected_box_button.pos_in_board != pos).any():
+            return # 位置锁定时不允许取消选中
         self.chessboard.select_location(pos)
         ind = self.chessboard.xy2ind(pos)
         # if self.chessboard.selected_piece is not None:
@@ -667,13 +677,33 @@ class ChessBoardContainer(CCGUIBBackground[CCGUIBBackground]):
         # else:
         #     self._selected_piece_button = None
         self._selected_box_button = self.chessboard_box_buttons[ind]
+        self._selected_box_button.set_selected()
+        
+        # 将loc对象给到 console
+        loc = self.get_selected_location()
+        console_panel = self.get_console_panel()
+        assert console_panel is not None, "ChessBoardBoxButton: console_panel is not set"
+        console_panel.get_info_panel().set_current_location(loc)
+    
 
     def deselect_location(self):
+        if self._selected_box_button_locked:
+            return # 位置锁定时不允许取消选中
         self.chessboard.deselect_location()
         if self._selected_box_button is not None:
             self._selected_box_button.clear_selected()
         self._selected_box_button = None
         # self._selected_piece_button = None
+
+    def lock_location(self):
+        if self._selected_box_button is None:
+            raise ValueError("ChessBoardContainer: cannot lock location when no location is selected")
+        self._selected_box_button_locked = True
+        
+    def unlock_location(self):
+        if self._selected_box_button is None:
+            raise ValueError("ChessBoardContainer: cannot unlock location when no location is selected")
+        self._selected_box_button_locked = False
 
     def set_selected_piece_button(self, piece_button:PieceButton):
         if self.battle.is_edit_mode():
