@@ -19,7 +19,7 @@ class TechNode:
 
     def __init__(self) -> None:
         self.name = ""
-        self._is_reached = False
+        self._is_researched = False
         self.icon = ""                                   # 图标路径
         self.text: Dict[str, str] = {}                      # 多语言名称
 
@@ -29,7 +29,7 @@ class TechNode:
         self.children: list["TechNode"] = []   # 该科技支持的科技（用于树结构）
 
     def __repr__(self) -> str:
-        return f"TechNode {self.name}, {self._is_reached}, pre_techs={self.pre_techs}, mutex_techs={self.mutex_techs})"
+        return f"TechNode {self.name}, {self._is_researched}, pre_techs={self.pre_techs}, mutex_techs={self.mutex_techs})"
 
     def __copy__(self) -> "TechNode":
         return self.from_dict(self.to_dict())
@@ -62,27 +62,27 @@ class TechNode:
             child.pre_techs.remove(self)
 
     @property
-    def is_reached(self) -> bool:
-        return self._is_reached
+    def is_researched(self) -> bool:
+        return self._is_researched
 
-    def set_reached(self, reached:bool=True):
-        self._is_reached = reached
+    def set_researched(self, researched:bool=True):
+        self._is_researched = researched
 
     def is_locked(self) -> bool:
         """判断该科技是否被锁定"""
-        if self.is_reached:
+        if self.is_researched:
             return False
         for tech in self.pre_techs:
-            if not tech.is_reached:
+            if not tech.is_researched:
                 return True
         for tech in self.mutex_techs:
-            if tech.is_reached:
+            if tech.is_researched:
                 return True
         return False
     
     def is_available(self) -> bool:
         """判断该科技是否可以被研究"""
-        return not self.is_locked() and not self.is_reached
+        return not self.is_locked() and not self.is_researched
     
     def effect(self, camp):
         """科技效果"""
@@ -108,7 +108,7 @@ class TechNode:
             node = cls()
             node.name = name
             
-            node._is_reached = bool(conf.get("is_reached", False))
+            node._is_researched = bool(conf.get("is_reached", False))
             node.icon = conf.get("icon", "")
 
             node.text = conf.get("text", {})
@@ -147,7 +147,7 @@ class TechNode:
         return {
             "name": self.name,
             "text": self.text,
-            "is_reached": self.is_reached,
+            "is_reached": self.is_researched,
             "is_locked": self.is_locked(),
             "is_available": self.is_available(),
             "icon": self.icon,
@@ -158,7 +158,7 @@ class TechNode:
     def to_dict(self) -> dict:
         tree_json_dict_copy = deepcopy(self.__class__.tree_json_dict)
         for node in self._traverse():
-            tree_json_dict_copy[node.name]["is_reached"] = node.is_reached
+            tree_json_dict_copy[node.name]["is_reached"] = node.is_researched
         return tree_json_dict_copy
     
     @classmethod
@@ -213,6 +213,11 @@ class TechNode:
 
         return layers
 
+    def flatten(self) -> dict[str, "TechNode"]:
+        """返回当前节点及其所有子节点的扁平列表（无重复）"""
+        list_2d = self.to_2d_list()
+        flat_dict = {node.name: node for layer in list_2d for node in layer}
+        return flat_dict
 
 # --------- 工具：计算层级（按最长前置路径） ---------
 def compute_levels(nodes: Dict[str, "TechNode"]) -> Dict[str, int]:
@@ -266,7 +271,7 @@ def layout_positions(level: Dict[str, int], y_delta: float) -> Dict[str, Tuple[f
 
 # --------- 工具：节点颜色 ---------
 def node_color(node: "TechNode") -> str:
-    if node.is_reached:
+    if node.is_researched:
         return "#7bd88f"  # 绿
     elif node.is_available():
         return "#ffd166"  # 黄

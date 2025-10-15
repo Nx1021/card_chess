@@ -5,7 +5,7 @@ from src.interface.gui import StyleDict
 from typing import Optional, cast
 from .gui import ButtonBase, StyleDictParaType, _CCGUIBase, CCGUI, CCGUIManager, ButtonBase, DraggableButton, RectLike, TextWithIcon, CCGUIBBackground, TextLabel
 from .card_container import CardContainer
-from ..service.cardchess_base import PieceBase
+from ..service.cardchess_base import PieceBase, Location
 from ..service.camp import CampBase
 from ..service.battle import Battle, Timer
 from ..service.tech import TechNode
@@ -274,6 +274,64 @@ class InfoPanel(CCGUIBBackground["ConsolePanel"]):
         border_color = self.style.get("normal_border", (255, 255, 255))
         pygame.draw.rect(screen, border_color, self.rect, width=3)
 
+    def _set_info(self, location:Location):
+
+        piece = location.piece
+        if piece is None:
+            self.name_text.set_text("")
+            self.resource_mineral.set_text("")
+            self.resource_gas.set_text("")
+            self.hp_text.set_text("")
+            self.attack_text.set_text("")
+            self.deploy_turn_text.set_text("")
+            self.reserve_txt.set_text("")
+            self.player_text.set_text("")
+            self.camp_text.set_text("")
+            self.unit_icon.bg_bliter.set_image("general", None)
+            self.skill_button_1.bg_bliter.set_image("general", None)
+            self.skill_button_2.bg_bliter.set_image("general", None)
+            self.skill_button_3.bg_bliter.set_image("general", None)
+            self.description_text.set_text("")
+            self.type_text.set_text("空位置")
+            return
+        else:
+            self.name_text.set_text(piece.get_text(self.language))
+            self.resource_mineral.set_text(str(piece.get_resource_cost().mineral))
+            self.resource_gas.set_text(str(piece.get_resource_cost().gas))
+            self.hp_text.set_text(f"{piece.get_current_hp()}/{piece.get_max_hp()}")
+            self.attack_text.set_text(str(piece.get_attack()))
+            self.deploy_turn_text.set_text(str(piece.get_deploy_time()))
+            self.reserve_txt.set_text("N/A")
+            self.player_text.set_text("")
+            self.camp_text.set_text(piece.get_camp().obj_id_name)
+            self.unit_icon.bg_bliter.set_image("general", self.ui_manager.load_piece_icon(piece.get_icon_name()))
+            skill_buttons = [self.skill_button_1, self.skill_button_2, self.skill_button_3]
+            pass
+
+            self.description_text.set_text(piece.get_description(self.language))
+            self.type_text.set_text("单位")
+
+    def set_current_location(self, location: Optional[Location|str]):
+        if location is None:
+            self.location_name = None
+            # 消失动画
+            self.hide()
+        else:
+            if isinstance(location, str):
+                self.location_name = location
+            else:
+                self.location_name = location.obj_id_name
+            # 出现动画
+            _location = self.get_current_location()
+            assert _location is not None, "InfoPanel: location is None"
+            self._set_info(_location)
+            self.show()
+    
+    def get_current_location(self) -> Optional[Location]:
+        if self.location_name is None:
+            return None
+        return Location.get_instance_by_type(Location, self.location_name)
+
 class TechNodeButton(ButtonBase["TechTreePanel"]):
 
     keys_text = {
@@ -448,8 +506,16 @@ class ConsolePanel(CCGUIBBackground[CCGUIBBackground]):
         self.rect.width = self.WIDTH
         self.rect.height = self.HEIGHT
 
+        self.location_name:Optional[str] = None
+
     def get_battle(self) -> Battle:
         return self._battle
 
     def set_battle(self, battle: Battle):
         self._battle = battle
+
+    def get_info_panel(self) -> InfoPanel:
+        return self.info_panel
+    
+    def get_tech_tree_panel(self) -> TechTreePanel:
+        return self.tech_tree_panel

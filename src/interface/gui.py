@@ -1237,6 +1237,10 @@ class _CCGUIBase(abc.ABC, Generic[OPTIONAL_PARENT_TYPE]):
 
         self._ui_depth = -1
 
+    @property
+    def language(self) -> str:
+        return self.ui_manager.language
+
     def __repr__(self) -> str:
         parent_name = self.parent.ui_name if self.parent is not None else 'None'
         return f"<{self.__class__.__name__} name={self.ui_name} parent={parent_name} rect={self.rect}>"
@@ -1482,10 +1486,6 @@ class _CCGUIBase(abc.ABC, Generic[OPTIONAL_PARENT_TYPE]):
             self._last_collide_ui_list.extend(to_update_uis)
 
             self._last_related_rect = related_rect
-
-
-            
-
     
     def clear_draw_required(self):
         self._draw_required = False
@@ -2338,15 +2338,16 @@ class CCGUI(_CCGUIBase[PARENT_TYPE], Generic[PARENT_TYPE]):
         self._bg_bliter = BackgroundBliter(self)
 
         self._use_blit_cache = False
+        self._last_blit_screen_size = {}
         self._blit_cache = {}
         self.set_text(text)
 
-        # 检查rect是否在父元素内
-        parent_rect = parent.rect.copy()
-        parent_rect.x = 0
-        parent_rect.y = 0
-        if not parent_rect.contains(self.rect):
-            raise ValueError("Child rect is out of bounds")
+        # # 检查rect是否在父元素内
+        # parent_rect = parent.rect.copy()
+        # parent_rect.x = 0
+        # parent_rect.y = 0
+        # if not parent_rect.contains(self.rect):
+        #     raise ValueError("Child rect is out of bounds")
 
     @property
     def use_blit_cache(self) -> bool:
@@ -2393,8 +2394,9 @@ class CCGUI(_CCGUIBase[PARENT_TYPE], Generic[PARENT_TYPE]):
         return self.text[self.ui_manager.language]
 
     def static_draw(self, screen: pygame.Surface):
-        if not self._has_blit_cache:
+        if not self._has_blit_cache or self._last_blit_screen_size[self.get_state()] != screen.get_size():
             super().static_draw(screen)
+            self._last_blit_screen_size[self.get_state()] = screen.get_size()
             if self.use_blit_cache:
                 self._blit_cache[self.get_state()] = screen.copy()
         else:

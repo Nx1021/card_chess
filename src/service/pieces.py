@@ -1,7 +1,7 @@
 from typing import Optional, cast
-from .cardchess_base import PieceBase, MovementNode, PieceInteraction, MovementType, StepDirection
+from .cardchess_base import PieceBase, ActionNode, PieceInteraction, MovementType, StepDirection
 
-class StraightMovementNode(MovementNode):
+class StraightMovementNode(ActionNode):
     def generate_next(self):
         if self.last_direction in self.next_node:
             return  # 已经生成过了
@@ -38,13 +38,13 @@ class ChevalDeFrise(BuildingPiece):
 class TripDirectionSoldier(UnitPiece):
     NAME = "TripDirectionSoldier" # 三向兵
     
-    def create_motion_tree(self):
-        super().create_motion_tree()
-        self.movement_tree.add_move("UP")
-        self.movement_tree.add_move("LEFT")
-        self.movement_tree.add_move("RIGHT")
+    def create_action_tree(self):
+        super().create_action_tree()
+        self.action_tree.add_move("UP")
+        self.action_tree.add_move("LEFT")
+        self.action_tree.add_move("RIGHT")
 
-    def operate_piece(self, target_piece:PieceBase, node:MovementNode):
+    def operate_piece(self, target_piece:PieceBase, node:ActionNode):
         if target_piece is not None:
             return PieceInteraction(self, target_piece, self.position + node.position, MovementType.ATTACK)
         else:
@@ -52,24 +52,24 @@ class TripDirectionSoldier(UnitPiece):
 
 class QuatDirectionSoldier(TripDirectionSoldier):
     NAME = "QuatDirectionSoldier" # 四向兵
-    def create_motion_tree(self):
-        super().create_motion_tree()
-        self.movement_tree.add_move("DOWN")
+    def create_action_tree(self):
+        super().create_action_tree()
+        self.action_tree.add_move("DOWN")
 
 class Guard(UnitPiece):
     NAME = "Guard" # 卫兵
-    def create_motion_tree(self):
-        super().create_motion_tree()
-        self.movement_tree.add_move("UP")
-        self.movement_tree.add_move("LEFT")
-        self.movement_tree.add_move("RIGHT")
-        self.movement_tree.add_move("DOWN")
-        self.movement_tree.add_move("LEFT_UP")
-        self.movement_tree.add_move("RIGHT_UP")
-        self.movement_tree.add_move("LEFT_DOWN")
-        self.movement_tree.add_move("RIGHT_DOWN")
+    def create_action_tree(self):
+        super().create_action_tree()
+        self.action_tree.add_move("UP")
+        self.action_tree.add_move("LEFT")
+        self.action_tree.add_move("RIGHT")
+        self.action_tree.add_move("DOWN")
+        self.action_tree.add_move("LEFT_UP")
+        self.action_tree.add_move("RIGHT_UP")
+        self.action_tree.add_move("LEFT_DOWN")
+        self.action_tree.add_move("RIGHT_DOWN")
 
-    def operate_piece(self, target_piece:PieceBase, node:MovementNode):
+    def operate_piece(self, target_piece:PieceBase, node:ActionNode):
         if target_piece is not None:
             return PieceInteraction(self, target_piece, self.position + node.position, MovementType.ATTACK)
         else:
@@ -77,12 +77,12 @@ class Guard(UnitPiece):
 
 class Knight(UnitPiece):
     NAME = "Knight" # 马
-    def create_motion_tree(self):
-        super().create_motion_tree()
-        self.up_node    = self.movement_tree.add_move("UP")
-        self.down_node  = self.movement_tree.add_move("DOWN")
-        self.left_node  = self.movement_tree.add_move("LEFT")
-        self.right_node = self.movement_tree.add_move("RIGHT")
+    def create_action_tree(self):
+        super().create_action_tree()
+        self.up_node    = self.action_tree.add_move("UP")
+        self.down_node  = self.action_tree.add_move("DOWN")
+        self.left_node  = self.action_tree.add_move("LEFT")
+        self.right_node = self.action_tree.add_move("RIGHT")
 
         self.up_node.add_move("LEFT_UP")
         self.up_node.add_move("RIGHT_UP")
@@ -93,7 +93,7 @@ class Knight(UnitPiece):
         self.right_node.add_move("RIGHT_UP")
         self.right_node.add_move("RIGHT_DOWN")
 
-    def operate_piece(self, target_piece:PieceBase, node:MovementNode):
+    def operate_piece(self, target_piece:PieceBase, node:ActionNode):
         if node in [self.up_node, self.down_node, self.left_node, self.right_node]:
             # 直线方向
             if target_piece is not None:
@@ -107,15 +107,15 @@ class Knight(UnitPiece):
             
 class Castle(UnitPiece):
     NAME = "Castle" # 車
-    def create_motion_tree(self):
-        super().create_motion_tree()
+    def create_action_tree(self):
+        super().create_action_tree()
         for dirc in ["UP", "DOWN", "LEFT", "RIGHT"]:
             dirc = cast(StepDirection.DIRECTION_LIST_TYPE, dirc)
-            node = self.movement_tree.add_move(dirc)
+            node = self.action_tree.add_move(dirc)
             for i in range(20):
                 node = node.add_move(dirc)
 
-    def operate_piece(self, target_piece:PieceBase, node:MovementNode):
+    def operate_piece(self, target_piece:PieceBase, node:ActionNode):
         if target_piece is not None:
             # 判断阵营
             if self.camp_index == target_piece.camp_index:
@@ -131,15 +131,15 @@ class Castle(UnitPiece):
 
 class Bishop(UnitPiece):
     NAME = "Bishop" # 主教
-    def create_motion_tree(self):
-        super().create_motion_tree()
+    def create_action_tree(self):
+        super().create_action_tree()
         for dirc in ["LEFT_UP", "RIGHT_UP", "LEFT_DOWN", "RIGHT_DOWN"]:
             dirc = cast(StepDirection.DIRECTION_LIST_TYPE, dirc)
-            node = self.movement_tree.add_move(dirc)
+            node = self.action_tree.add_move(dirc)
             for i in range(20):
                 node = node.add_move(dirc)
                 
-    def operate_piece(self, target_piece:PieceBase, node:MovementNode):
+    def operate_piece(self, target_piece:PieceBase, node:ActionNode):
         if target_piece is not None:
             # 判断阵营
             if self.camp_index == target_piece.camp_index:
@@ -156,23 +156,23 @@ class Bishop(UnitPiece):
 class Cannon(UnitPiece):
     NAME = "Cannon" # 炮
 
-    def clear_all_state(self):
-        super().clear_all_state()
+    def clear_motion_tree_state(self):
+        super().clear_motion_tree_state()
         self._fulcrum_found.clear()
 
-    def create_motion_tree(self):
-        super().create_motion_tree()
+    def create_action_tree(self):
+        super().create_action_tree()
         self._fulcrum_found = {}
         for bi, dirc in enumerate(["UP", "DOWN", "LEFT", "RIGHT"]):
             dirc = cast(StepDirection.DIRECTION_LIST_TYPE, dirc)
-            node = self.movement_tree.add_move(dirc)
+            node = self.action_tree.add_move(dirc)
             node.set_branch_id(bi)
             for i in range(20):
                 node = node.add_move(dirc)
 
             self._fulcrum_found.update({bi: False})
                 
-    def operate_piece(self, target_piece:PieceBase, node:MovementNode):
+    def operate_piece(self, target_piece:PieceBase, node:ActionNode):
         # 判断当前分支状态
         if self._fulcrum_found.get(node.get_branch_id(), False) == False:
             # 当前分支还未找到炮架

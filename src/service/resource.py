@@ -8,6 +8,10 @@ class Resource:
     def __copy__(self) -> "Resource":
         return Resource(self.mineral, self.gas)
 
+    def reset(self):
+        self.mineral = 0
+        self.gas     = 0
+
     def add(self, resource:"Resource"):
         self.mineral += resource.mineral
         self.gas     += resource.gas

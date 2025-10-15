@@ -8,7 +8,7 @@ from .gui import ButtonBase, StyleDictParaType, _CCGUIBase, CCGUI, CCGUIManager,
     ButtonBase, DraggableButton, RectLike, CCGUIBBackground, TextWithIcon, TextLabel, EditableText, Animation, \
     DraggableButtonSlot, DraggableButtonPathToSlotAnimation, DraggableButtonFlashToSlotAnimation, DissolveDownAnimation, FlashAnimation, surface_to_ndarray
 from .chessboard_container import ChessBoardBoxButton
-from ..service.cardchess_base import PieceBase, Card
+from ..service.cardchess_base import PieceBase
 from ..service.camp import CampBase
 from ..service.battle import Battle
 from ..service.pieces import *
@@ -67,7 +67,7 @@ class CardUI(DraggableButton[CardSlot]):
         self.setup_layout()
 
         self._hold_on = False
-        self._hold_on_card: Optional[Card] = None
+        self._hold_on_card: Optional[PieceBase] = None
 
         self._card_name = None
         self._card_sub_idx = self.parent.slot_idx if isinstance(self.parent, CardSlot) else -1
@@ -121,7 +121,7 @@ class CardUI(DraggableButton[CardSlot]):
         self.info_box.set_hide_for_grand_parent(True)
         self.info_box.hide()
 
-    def copy(self, card:Card|None = None) -> "CardUI":
+    def copy(self, card:PieceBase|None = None) -> "CardUI":
         new_instance: CardUI = super().copy()
         new_instance.setup_layout()
         new_instance._other_card_slots = self._other_card_slots.copy()
@@ -205,7 +205,7 @@ class CardUI(DraggableButton[CardSlot]):
     def get_card_page(self) -> int:
         return self.card_page
 
-    def get_card(self) -> Optional[Card]:
+    def get_card(self) -> Optional[PieceBase]:
         if self.card_container is None: 
             return None
         if self._card_name is None:
@@ -278,12 +278,13 @@ class CardUI(DraggableButton[CardSlot]):
             attack = 0
             piece_icon = self.ui_manager.load_sys_icon("no_card", self.piece_icon_scale)
         else:
-            name = card.piece_name
-            mineral = card.cost.mineral
-            gas = card.cost.gas
-            hp   = card.hp
-            attack = card.attack
-            piece_icon = self.ui_manager.load_piece_icon(card.piece_name, 
+            name = card.get_text(self.language)
+            resource_cost = card.get_resource_cost()
+            mineral = resource_cost.mineral
+            gas = resource_cost.gas
+            hp   = card.get_max_hp()
+            attack = card.get_attack()
+            piece_icon = self.ui_manager.load_piece_icon(card.get_icon_name(), 
                                                          self.piece_icon_scale, 
                                                          card.is_first_mover)
 
@@ -439,7 +440,7 @@ class CardContainer(CCGUIBBackground[CCGUIBBackground]):
 
         self.set_cards_to_ui()
 
-    def _setup_new_card_ui(self, card_ui: CardUI, card: Optional[Card] = None):
+    def _setup_new_card_ui(self, card_ui: CardUI, card: Optional[PieceBase] = None):
         if card is not None:
             card_ui.set_card_name(card.obj_id_name)
         card_ui.set_card_page(self.current_page)
@@ -452,7 +453,7 @@ class CardContainer(CCGUIBBackground[CCGUIBBackground]):
             if isinstance(ui, ChessBoardBoxButton):
                 card_ui._chessboard_boxes.append(ui)
 
-    def create_card_ui(self, card_slot: CardSlot, rect:Optional[RectLike] = None, card: Optional[Card] = None) -> CardUI:
+    def create_card_ui(self, card_slot: CardSlot, rect:Optional[RectLike] = None, card: Optional[PieceBase] = None) -> CardUI:
         if rect is None:
             rect = card_slot.get_rel_rect()
         card_ui = CardUI(card_slot, rect=rect)
@@ -764,7 +765,7 @@ class CardContainer(CCGUIBBackground[CCGUIBBackground]):
         return True
 
     def put_down_card(self, card_ui: CardUI, target_slot: CardSlot, 
-                      new_card:Optional[Card] = None, use_flash_animation: bool = False) -> bool:
+                      new_card:Optional[PieceBase] = None, use_flash_animation: bool = False) -> bool:
         assert target_slot in self.card_slots, "Target slot is not in this card container"
 
         if not new_card:
@@ -858,7 +859,7 @@ class EditorCardContainer(CardContainer):
 
         self.put_on_chessboard_boxes = False  # 编辑器中不允许放置在棋盘格上
 
-    def _setup_new_card_ui(self, card_ui:CardUI, card: Optional[Card] = None):
+    def _setup_new_card_ui(self, card_ui:CardUI, card: Optional[PieceBase] = None):
         if self.inited and self.player_card_container is not None:
             card_ui._other_card_slots = self.player_card_container.card_slots
             card_ui._chessboard_boxes.clear()

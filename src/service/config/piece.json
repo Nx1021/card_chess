@@ -4,92 +4,86 @@
         "hp": 50,
         "attack": 100,
         "text": {"cn": "三向兵", "en": "Triple Direction Soldier"},
-        "description": {"cn": "可以向前、左、右三个方向移动和攻击", "en": "Can move and attack in three directions: forward, left, and right"},
-        "icon": "assets/piece_icons/TripDirectionSoldier"
+        "description": {"cn": "可以向前、左、右三个方向移动和攻击", "en": "Can move and attack in three directions: forward, left, and right"}
     },
     "BlacksmithShop": {
         "cost": { "mineral": 100, "gas": 0 },
         "hp": 200,
         "attack": 0,
-        "text": {"cn": "铁匠铺", "en": "Blacksmith Shop"},
-        "icon": "assets/piece_icons/BlacksmithShop"
+        "text": {"cn": "铁匠铺", "en": "Blacksmith Shop"}
     },
     "Stable": {
         "cost": { "mineral": 100, "gas": 0 },
         "hp": 200,
         "attack": 0,
-        "text": {"cn": "马厩", "en": "Stable"},
-        "icon": "assets/piece_icons/Stable"
+        "text": {"cn": "马厩", "en": "Stable"}
     },
     "Mine": {
         "cost": { "mineral": 0, "gas": 0 },
         "hp": 200,
         "attack": 0,
-        "text": {"cn": "矿场", "en": "Mine"},
-        "icon": "assets/piece_icons/Mine"
+        "text": {"cn": "矿场", "en": "Mine"}
     },
     "Barracks": {
         "cost": { "mineral": 100, "gas": 0 },
         "hp": 200,
         "attack": 0,
-        "text": {"cn": "兵营", "en": "Barracks"},
-        "icon": "assets/piece_icons/Barracks"
+        "text": {"cn": "兵营", "en": "Barracks"}
     },
     "ChevalDeFrise": {
         "cost": { "mineral": 0, "gas": 0 },
         "hp": 50,
         "attack": 50,
-        "text": {"cn": "拒马", "en": "Cheval De Frise"},
-        "icon": "assets/piece_icons/ChevalDeFrise"
+        "text": {"cn": "拒马", "en": "Cheval De Frise"}
     },
     "QuatDirectionSoldier": {
         "cost": { "mineral": 80, "gas": 0 },
         "hp": 50,
         "attack": 100,
-        "text": {"cn": "四向兵", "en": "Quad Direction Soldier"},
-        "icon": "assets/piece_icons/QuatDirectionSoldier"
+        "text": {"cn": "四向兵", "en": "Quad Direction Soldier"}
     },
     "Guard":{
         "cost": { "mineral": 70, "gas": 0 },
         "hp": 100,
         "attack": 100,
-        "text": {"cn": "守卫", "en": "Guard"},
-        "icon": "assets/piece_icons/Guard"
+        "text": {"cn": "守卫", "en": "Guard"}
     },
     "Knight": {
+        "tech_requirement": null,
+        "tech_to_reach": null, 
         "cost": { "mineral": 150, "gas": 0 },
         "hp": 100,
         "attack": 100,
+        "deploy_time": 1, 
         "skills":{
             "Ramble": {
+                "tech_requirement": null,
+                "tech_to_reach": null, 
                 "cost": { "mineral": 50, "gas": 50 },
+                "cooldown": 2,
                 "text": {"cn": "漫步", "en": "Ramble"},
                 "description": {"cn": "向横纵方向移动一格（仅移动）", "en": "Move one square in the horizontal or vertical direction (move only)"}
             }
         },
 
-        "text": {"cn": "马", "en": "Knight"},
-        "icon": "assets/piece_icons/Knight"
+        "text": {"cn": "马", "en": "Knight"}
     },
     "Castle": {
         "cost": { "mineral": 200, "gas": 0 },
         "hp": 100,
         "attack": 100,
-        "text": {"cn": "車", "en": "Castle"},
-        "icon": "assets/piece_icons/Castle"
+        "text": {"cn": "車", "en": "Castle"}
     },
     "Bishop": {
         "cost": { "mineral": 130, "gas": 0 },
         "hp": 100,
         "attack": 100,
-        "text": {"cn": "主教", "en": "Bishop"},
-        "icon": "assets/piece_icons/Bishop"
+        "text": {"cn": "主教", "en": "Bishop"}
     },
     "Cannon": {
         "cost": { "mineral": 120, "gas": 0 },
         "hp": 50,
         "attack": 200,
-        "text": {"cn": "炮", "en": "Cannon"},
-        "icon": "assets/piece_icons/Cannon"
+        "text": {"cn": "炮", "en": "Cannon"}
     }
 }

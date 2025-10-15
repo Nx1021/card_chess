@@ -8,6 +8,7 @@ from ..utils.my_ordered_dict import MyOrderedDict
 
 import numpy as np
 import copy
+import abc
 
 from typing import Optional
 
@@ -87,8 +88,6 @@ class CardChessObject():
             obj_id_name = f"{cls.__name__}_{num}"
             if issubclass(cls, PieceBase):
                 obj_id_name = f"Piece_{obj_id_name}"
-            elif issubclass(cls, Card):
-                obj_id_name = f"Card_{obj_id_name}"
             elif issubclass(cls, ChessBoardBase):
                 obj_id_name = f"Board_{obj_id_name}"
             elif issubclass(cls, Location):
@@ -180,7 +179,7 @@ class DirectionalEdge(CardChessObject):
     def end(self, value:Union[str, "Location"]):
         self._end = value
 
-    def operate(self, piece:"PieceBase", node:"MovementNode"):
+    def operate(self, piece:"PieceBase", node:"ActionNode"):
         pass
 
     def __repr__(self):
@@ -205,7 +204,7 @@ class TopographyBase(CardChessObject):
     def __init__(self, obj_id_name:Optional[str]=None):
         super().__init__(obj_id_name = obj_id_name)
 
-    def operate(self, piece:"PieceBase", node:"MovementNode"):
+    def operate(self, piece:"PieceBase", node:"ActionNode"):
         pass    
 
 class Location(CardChessObject):
@@ -285,11 +284,11 @@ class MovementType():
     #         motion_type = ["MOVE", "ATTACK", "OPERATE"].index(motion_type)
     #     return motion_type == MovementType.OPERATE
 
-class MovementNode():
-    def __init__(self, last_node:Optional["MovementNode"], 
+class ActionNode():
+    def __init__(self, last_node:Optional["ActionNode"], 
                  last_direction:Optional[StepDirection.DIRECTION_LIST_TYPE], 
-                 position:np.ndarray, *, next_node:Optional[dict[StepDirection.DIRECTION_LIST_TYPE, "MovementNode"]]=None):
-        self.last_move:Optional[MovementNode] = last_node
+                 position:np.ndarray, *, next_node:Optional[dict[StepDirection.DIRECTION_LIST_TYPE, "ActionNode"]]=None):
+        self.last_move:Optional[ActionNode] = last_node
         self.last_direction:Optional[StepDirection.DIRECTION_LIST_TYPE] = last_direction
         self.position = position
 
@@ -310,11 +309,11 @@ class MovementNode():
             return StepDirection.get_direction(self.last_direction)
         return None
 
-    def add_move(self, direction:StepDirection.DIRECTION_LIST_TYPE, node:Optional["MovementNode"]=None) -> "MovementNode":
+    def add_move(self, direction:StepDirection.DIRECTION_LIST_TYPE, node:Optional["ActionNode"]=None) -> "ActionNode":
         if direction in self.next_node:
             return self.next_node[direction]
         if node is None:
-            new_node = MovementNode(self, direction, self.position + StepDirection.get_direction(direction))
+            new_node = ActionNode(self, direction, self.position + StepDirection.get_direction(direction))
         else:
             new_node = node
         new_node.set_branch_id(self._branch_id)
@@ -403,13 +402,13 @@ class PieceInteraction():
         assert interaction_piece is not None, "攻击目标不能为空"
     
         piece_pair = [piece, interaction_piece]
-        assert any([p.attack > 0 for p in piece_pair]), "At least one piece must have attack power to attack"
+        assert any([p.get_attack() > 0 for p in piece_pair]), "At least one piece must have attack power to attack"
         idx = 0
-        pieces_original_hp = [p.hp for p in piece_pair]
+        pieces_original_hp = [p.get_current_hp() for p in piece_pair]
         while True:
             attacker = piece_pair[idx % 2]
             defender = piece_pair[(idx + 1) % 2]
-            if attacker.attack <= 0:
+            if attacker.get_attack() <= 0:
                 continue
                 # assert False, f"Piece {attacker} has no attack power, cannot attack"
             if attacker is None or defender is None:
@@ -418,7 +417,7 @@ class PieceInteraction():
             if not defender.alive:
                 break
             idx += 1
-        pieces_result_hp = [p.hp for p in piece_pair]
+        pieces_result_hp = [p.get_current_hp() for p in piece_pair]
         hurt_level = []
         for i in range(2):
             hp_loss = pieces_original_hp[i] - pieces_result_hp[i]
@@ -452,45 +451,137 @@ class PieceInteraction():
         # self.piece._interaction_list.clear()  # 清空缓存
         return result
 
-class _PieceConfig(TypedDict):
-    cost: dict
+class _ResourceConfig(TypedDict):
+    mineral: int
+    gas: int
+
+class _EntityConfig(TypedDict):
+    cost: _ResourceConfig
+    tech_requirement: list[str]
+    tech_to_research: list[str]
+    text: dict[str, str]
+    description: dict[str, str]
+    icon: str
+
+class _SkillConfig(_EntityConfig):
+    cooldown: int
+
+class _PieceConfig(_EntityConfig):
     hp: int
     attack: int
+    deploy_time: int
+    skills: dict[str, _SkillConfig]
 
-class PieceConfig(TypedDict):
-    cost: Resource
-    hp: int
-    attack: int
+class BuffBase(CardChessObject, abc.ABC):
+    NAME = "BuffBase"
+    def __init__(self, obj_id_name:Optional[str]=None):
+        super().__init__(obj_id_name=obj_id_name)
 
-class Card(CardChessObject):
-    # 修改逻辑，card对应的所有属性全部固定，然后建立一个bufflist，
-    # 将所有buff按顺序排列好，通过一个gate来控制是否激活。（层数？）
-    NAME = "Card"
-    def __init__(self, 
-                 piece_type:type["PieceBase"], 
-                 camp:Optional[Union["CampBase", str]] = None, 
-                 obj_id_name:Optional[str]=None):
+        self._activated = False
+
+    @property
+    def activated(self) -> bool:
+        """是否被激活
+
+        Returns:
+            bool: 是否被激活
+        """
+        return self._activated
+
+    def activate(self, duration:int):
+        self.duration = duration
+        self._activated = True
+
+    def deactivate(self):
+        self.duration = 0
+        self._activated = False
+
+    def effect(self, entity:"Entity"):
+        pass
+
+    def apply(self, entity:"Entity"):
+        self.effect(entity)
+        if self.duration > 0:
+            self.duration -= 1  # 每次应用后持续时间减少1
+        if self.duration == 0:
+            self.deactivate()
+
+    def is_expired(self) -> bool:
+        return self.duration <= 0
+ 
+    def to_dict(self) -> dict:
+        return super().to_dict() | {
+            "duration": self.duration,
+        }
+    
+    @classmethod
+    def from_dict(cls, data:dict, cover = True) -> Self:
+        instance = super().from_dict(data, cover=cover)
+
+        duration = data.get("duration", 0)
+        instance.__class__.__init__(instance, duration)
+        return instance
+
+class Entity(CardChessObject, abc.ABC):
+    NAME = "Entity"
+    # 生成所有子类时，都注册到这里
+    entity_config:dict[str, _PieceConfig] = load_json(r"src/service/config/piece.json")
+
+    cls_cost_mineral = 0
+    cls_cost_gas     = 0
+    cls_tech_requirement:list[str] = []
+    cls_tech_to_research:list[str]    = []
+    cls_text         = {"cn": "", "en": ""}
+    cls_description  = {"cn": "", "en": ""}
+
+    cls_buff_dict:MyOrderedDict[type[BuffBase]] = MyOrderedDict()
+
+    @classmethod
+    def set_cls_attribute(cls, config:_EntityConfig):
+        cls.cls_cost_mineral = config.get("cost", {}).get("mineral", 0)
+        cls.cls_cost_gas     = config.get("cost", {}).get("gas", 0)
+        cls.cls_tech_requirement = config.get("tech_requirement", [])
+        cls.cls_tech_to_research = config.get("tech_to_research", [])
+        cls.cls_text         = config.get("text", {"cn": "", "en": ""})
+        cls.cls_description  = config.get("description", {"cn": "", "en": ""})
+
+    @classmethod
+    def buff_register_decorator(cls:type["Entity"], name):
+        """
+        将Buff类注册到棋子的Buff字典中
+        """
+        def wrapper(buff_cls: type[BuffBase], *args, **kwargs):
+            # 在这里可以添加Buff触发前的逻辑
+            cls.cls_buff_dict.update({name: buff_cls})
+            # 在这里可以添加Buff触发后的逻辑
+            return buff_cls
+        return wrapper
+
+    def __init__(self, camp:Optional[Union["CampBase", str]], obj_id_name: Optional[str] = None) -> None:
         super().__init__(obj_id_name = obj_id_name)
-        self.piece_type:type[PieceBase] = piece_type  # 卡牌对应的棋子类型
-
-        self.piece_config:PieceConfig = piece_type.get_config()
-
-        self.piece_name:str       = piece_type.NAME
-
         self.set_camp(camp)
-        # self._interaction_list:list[PieceInteraction] = []  # 交互列表，计算后缓存
+        self.buff:list[BuffBase]   = [x() for x in self.cls_buff_dict.values()] # 按顺序实例化所有Buff
+
+        self._buff_resource_cost = Resource()  # 临时资源消耗，用于计算总消耗
+
+        self._entitized = False  # 是否已经实体化
+
+        self._sub_entities:list[Entity] = []  # 子实体列表
+
+        self.create_action_tree()
+
+    def get_text(self, language:str="cn") -> str:
+        return self.cls_text.get(language, "")
+    
+    def get_description(self, language:str="cn") -> str:
+        return self.cls_description.get(language, "")
+
+    def get_icon_name(self) -> str:
+        return self.NAME
 
     @property
-    def cost(self) -> Resource:
-        return self.piece_config["cost"]
-
-    @property
-    def hp(self) -> int:
-        return self.piece_config["hp"]
-
-    @property
-    def attack(self) -> int:
-        return self.piece_config["attack"]
+    def sub_entities(self) -> list["Entity"]:
+        return self._sub_entities
 
     def get_camp(self):
         if self._camp_name is None:
@@ -516,111 +607,151 @@ class Card(CardChessObject):
         if camp is not None:
             return camp.camp_index
         return -1
-    
-    @property
-    def is_first_mover(self) -> bool:
-        from .battle import Battle
-        return self.camp_index == Battle.CAMP_INDEX_FIRST_MOVER
 
-    def create_piece(self, board) -> "PieceBase":
-        camp = self.get_camp()
-        assert camp is not None, "Cannot create piece from card without camp"
-        return self.piece_type(camp, self.piece_config)
-    
-    def to_dict(self) -> dict:
-        camp = self.get_camp()
-        return super().to_dict() | {
-            "piece_type": self.piece_type.NAME,
-            "piece_config": {
-                "cost": self.cost.to_dict(),
-                "hp": self.hp,
-                "attack": self.attack
-            },
-            "piece_name": self.piece_name,
-            "camp": camp.obj_id_name if camp else None
-        }
-    
-    @classmethod
-    def from_dict(cls, data:dict, cover = True) -> Self:
-        card:Card = super().from_dict(data, cover=cover)
+    def _resource_cost(self) -> Resource:
+        rsc = Resource(mineral=self.cls_cost_mineral, gas=self.cls_cost_gas)
+        rsc.add(self._buff_resource_cost)
+        return rsc
 
-        piece_type_name = data.get("piece_type", "PieceBase")
-        piece_type:type[PieceBase] = PieceBase.get_type_by_name(piece_type_name)
+    def get_resource_cost(self) -> Resource:
+        resource_cost = self._resource_cost()
+        for entity in self._sub_entities:
+            resource_cost.add(entity.get_resource_cost())
+        return resource_cost
+
+    def _tech_requirement(self) -> list[TechNode]:
+        camp = self.get_camp()
+        assert camp is not None, "Camp must be set to get tech requirements"
+        return [camp.get_tech_node(tech_name) for tech_name in self.cls_tech_requirement]
+
+    def get_tech_requirement(self) -> list[TechNode]:
+        result = []
+        for entity in self._sub_entities:
+            result.extend(entity.get_tech_requirement())
+        result.extend(self._tech_requirement())
+        # 去重
+        result = list(set(result))
+        return result
+    
+    def _tech_to_research(self) -> list[TechNode]:
+        camp = self.get_camp()
+        assert camp is not None, "Camp must be set to get tech to research"
+        return [camp.get_tech_node(tech_name) for tech_name in self.cls_tech_to_research]
+
+    def get_tech_to_research(self) -> list[TechNode]:
+        result = []
+        for entity in self._sub_entities:
+            result.extend(entity.get_tech_to_research())
+        result.extend(self._tech_to_research())
+        # 去重
+        result = list(set(result))
+        return result
+
+    def is_entitized(self) -> bool:
+        return self._entitized
+    
+    def is_affordable(self) -> bool:
+        camp = self.get_camp()
+        assert camp is not None, "Camp must be set to check affordability"
+        return camp.can_afford(self.get_resource_cost(), deduct=False)
         
-        camp = data.get("camp", None)
+    def is_tech_researched(self) -> bool:
+        # 判断是否满足科技树要求
+        for tech in self.get_tech_requirement():
+            if not tech.is_researched:
+                return False
+        return True
 
-        Card.__init__(card, piece_type, camp)
+    def __entitize(self):
+        self._entitized = True
+        for entity in self._sub_entities:
+            entity.__entitize()
 
-        piece_config_dict = data.get("piece_config", {})
-        card.piece_config = {
-            "cost": Resource.from_dict(piece_config_dict.get("cost", {})),
-            "hp": piece_config_dict.get("hp", 50),
-            "attack": piece_config_dict.get("attack", 0)
-        }
-        card.piece_name = data.get("piece_name", piece_type_name)
+    def entitize(self):
+        if not self.is_tech_researched():
+            print(f"Cannot entitize {self}, tech requirements not met")
+            return False
+        if not self.is_affordable():
+            print(f"Cannot entitize {self}, not enough resources")
+            return False
 
-        return card
-
-class BuffBase(CardChessObject):
-    NAME = "BuffBase"
-    def __init__(self, duration:int, config:Optional[dict] = None, obj_id_name:Optional[str]=None):
-        super().__init__(obj_id_name=obj_id_name)
-        self.duration = duration  # 持续时间，单位回合
-        self.config = config if config is not None else {}
-
-    def effect(self, piece:"PieceBase"):
-        pass
-
-    def apply(self, piece:"PieceBase"):
-        self.effect(piece)
-        self.duration -= 1  # 每次应用后持续时间减少1
-
-    def is_expired(self) -> bool:
-        return self.duration <= 0
- 
-    def to_dict(self) -> dict:
-        return super().to_dict() | {
-            "duration": self.duration,
-            "config": self.config
-        }
+        self.__entitize()
+        return True
     
-    @classmethod
-    def from_dict(cls, data:dict, cover = True) -> Self:
-        instance = super().from_dict(data, cover=cover)
+    def apply_buff(self):
+        for buff in self.buff:
+            if buff.activated:
+                buff.apply(self)
 
-        duration = data.get("duration", 0)
-        config = data.get("config", {})
-        instance.__class__.__init__(instance, duration, config)
-        return instance
+    def _clear_last_attribute(self):
+        self._buff_resource_cost.reset()
 
-class SkillBase(CardChessObject):
-    def __init__(self, piece: "PieceBase", obj_id_name: str | None = None) -> None:
-        super().__init__(obj_id_name)
+    def clear_motion_tree_state(self):
+        self.action_tree.clear_all_state()
+
+    def update(self):
+        self._clear_last_attribute()
+        self.apply_buff()
+    
+    def operate_piece(self, source_piece:"PieceBase", target_piece:Optional["PieceBase"], node:ActionNode):
+        raise NotImplementedError("This method should be implemented in subclasses")
+
+    def create_action_tree(self):
+        self.action_tree:ActionNode = ActionNode.root_node()
+
+class SkillBase(Entity):
+    NAME = "SkillBase"
+    cls_cooldown = 0  # 冷却时间，单位回合
+
+    def __init__(self, camp:Optional[Union["CampBase", str]], piece: "PieceBase", obj_id_name: Optional[str] = None) -> None:
+        super().__init__(camp, obj_id_name)
         self.piece = piece
         
-        self._cooldown = 0  # 冷却时间，单位回合
+        self._buff_cooldown = 0  # 冷却时间，单位回合
         self._current_cooldown = 0  # 当前冷却时间
-        
-        self.create_motion_tree()
     
+    def get_cooldown(self) -> int:
+        return self.cls_cooldown + self._buff_cooldown
+        
     @property
     def ready(self) -> bool:
         return self._current_cooldown == 0
-    
-    def cooldown(self):
+
+    def _cooldown(self):
         if self._current_cooldown > 0:
             self._current_cooldown -= 1
-            
-    def create_motion_tree(self):
-        self.movement_tree:MovementNode = MovementNode.root_node()
-        
-    def operate_piece(self, target_piece, node):
-        raise NotImplementedError("This method should be implemented in subclasses")
+
+    def _clear_last_attribute(self):
+        super()._clear_last_attribute()
+        self._buff_cooldown = 0
+
+    def update(self):
+        super().update()
+        self._cooldown()
 
 class SkillSlot():
     def __init__(self, lengths = 3):
         self._skill_slot:list[Optional[SkillBase]] = [None] * lengths  # 技能槽，存储技能名称
         self._skill_slot_locked = [True] * lengths  # 技能槽锁定状态
+
+        self._selected_idx = -1  # 当前选中的技能槽索引，-1表示未选择
+
+    def select_skill(self, index:int):
+        if 0 <= index < len(self._skill_slot):
+            if self._skill_slot[index] is not None:
+                self._selected_idx = index
+            else:
+                raise ValueError("Skill slot is empty")
+        else:
+            raise IndexError("Skill slot index out of range")
+        
+    def get_selected_skill(self) -> Optional[SkillBase]:
+        if self._selected_idx == -1:
+            return None
+        return self.get_skill(self._selected_idx)
+
+    def _get_list(self) -> list[Optional[SkillBase]]:
+        return self._skill_slot
 
     def get_skill(self, index:int) -> Optional[SkillBase]:
         if 0 <= index < len(self._skill_slot):
@@ -637,59 +768,64 @@ class SkillSlot():
         else:
             raise IndexError("Skill slot index out of range")
         
-class PieceBase(CardChessObject):
+class PieceBase(Entity):
     NAME = "PieceBase"
-
-    # 生成所有子类时，都注册到这里
-    piece_config:dict[str, _PieceConfig] = {}
 
     def __init_subclass__(cls, **kwargs):
         super().__init_subclass__(**kwargs)
-        if cls.piece_config == {}:
-            from ..utils.json import load_json
-            cls.piece_config:dict[str, _PieceConfig] = load_json(r"src/service/config/piece.json")
+        if cls.NAME in Entity.entity_config:
+            piece_config = Entity.entity_config[cls.NAME]
+            cls.cls_hp     = piece_config.get("hp", 50)
+            cls.cls_attack = piece_config.get("attack", 100)
+            cls.cls_deploy_time = piece_config.get("deploy_time", 1)
+            cls.set_cls_attribute(piece_config)
 
     @classmethod
-    def get_config(cls) -> PieceConfig:
-        config = cls.piece_config.get(cls.NAME, {})
-        cost = Resource(**config.get("cost", {"mineral":0, "gas":0}))
-        hp   = config.get("hp", 50)
-        attack = config.get("attack", 0)
-
-        return {
-            "cost": cost,
-            "hp": hp,
-            "attack": attack
-        }
+    def get_config(cls) -> _PieceConfig:
+        assert cls.NAME in cls.entity_config, f"Piece {cls.NAME} not found in entity_config"
+        return cls.entity_config[cls.NAME]
 
     _skill_dict:dict[str, type[SkillBase]] = {}
 
     @classmethod
-    def skill_decorator(cls:type["PieceBase"], name):
+    def skill_decorator(cls:type["PieceBase"]):
         """
         将技能类注册到棋子的技能字典中
         """
         def wrapper(skill_cls: type[SkillBase], *args, **kwargs):
             # 在这里可以添加技能触发前的逻辑
-            cls._skill_dict[name] = skill_cls
+            cls._skill_dict[skill_cls.NAME] = skill_cls
+
+            skill_config = cls.get_config().get("skills", {}).get(skill_cls.NAME, {})
+            skill_cls.cls_cooldown = skill_config.get("cooldown", 0)
+            skill_cls.set_cls_attribute(skill_config) # pyright: ignore[reportArgumentType]
             # 在这里可以添加技能触发后的逻辑
             return skill_cls
         return wrapper
 
-    def __init__(self, camp:Union[str, "CampBase"], piece_config:PieceConfig, obj_id_name:Optional[str]=None):
-        super().__init__(obj_id_name = obj_id_name)
+    def __init__(self, camp:Union[str, "CampBase"], obj_id_name:Optional[str]=None):
+        super().__init__(camp, obj_id_name = obj_id_name)
         self.set_camp(camp)
         self.position:np.ndarray = np.array([-1, -1])  # 初始位置无效
 
-        self.hp     = piece_config["hp"]
-        self.attack = piece_config["attack"]
-        self.buff:list[BuffBase]   = []
+        self._current_hp = self.cls_hp
+
+        self._buff_deploy_time  = 0
+        self._buff_hp      = 0
+        self._buff_attack  = 0
 
         self._skill_slot_list:SkillSlot = SkillSlot(3)  # 技能槽，存储技能名称
 
-        self.create_motion_tree()
-
         # self._interaction_list:list[PieceInteraction] = []  # 交互列表，计算后缓存
+
+    @property
+    def sub_entities(self) -> list["Entity"]:
+        return [x for x in self._skill_slot_list._get_list() if x is not None]
+
+    def _clear_last_attribute(self):
+        super()._clear_last_attribute()
+        self._buff_hp = 0
+        self._buff_attack = 0
 
     def add_skill(self, skill_name:str, slot_index:int):
         skill_type = self._skill_dict.get(skill_name, None)
@@ -697,58 +833,45 @@ class PieceBase(CardChessObject):
             raise ValueError(f"Skill {skill_name} not found in skill dictionary")
         else:
             # 实例化
-            skill_instance = skill_type(self)
-            self._skill_slot_list.set_skill(slot_index, skill_name)
+            skill_instance = skill_type(self.get_camp(), self)
+            self._skill_slot_list.set_skill(slot_index, skill_instance)
         
+    def get_skill(self, skill_slot_index) -> Optional[SkillBase]:
+        skill = self._skill_slot_list.get_skill(skill_slot_index)
+        return skill
 
-    def get_camp(self):
-        if self._camp_name is None:
-            return None
-        assert isinstance(self._camp_name, str)
-        return self.get_instance_by_type(CampBase, self._camp_name)
-    
-    def set_camp(self, camp:Optional[Union["CampBase", str]]):
-        if camp is not None:
-            if isinstance(camp, CampBase):
-                camp_name = camp.obj_id_name
-            elif isinstance(camp, str):
-                camp_name = camp
-            else:
-                raise ValueError("camp must be a CampBase instance or str or None")
-        else:
-            camp_name = None
-        self._camp_name:Optional[str] = camp_name
-
-    @property
-    def camp_index(self) -> int:
-        camp = self.get_camp()
-        if camp is not None:
-            return camp.camp_index
-        return -1
-    
     @property
     def is_first_mover(self) -> bool:
         from .battle import Battle
         return self.camp_index == Battle.CAMP_INDEX_FIRST_MOVER
 
-    def create_motion_tree(self):
-        self.movement_tree:MovementNode = MovementNode.root_node()
-
-    # def clear_interaction_list(self):
-    #     self._interaction_list.clear()
-
     @property
     def alive(self) -> bool:
-        return self.hp > 0
+        return self._current_hp > 0
+
+    def get_hp(self):
+        if self.is_entitized():
+            return self.get_current_hp()
+        else:
+            return self.get_max_hp()
+
+    def get_current_hp(self) -> int:
+        return self._current_hp
+
+    def get_max_hp(self) -> int:
+        return self.cls_hp + self._buff_hp
+    
+    def get_attack(self) -> int:
+        return self.cls_attack + self._buff_attack
+
+    def get_deploy_time(self) -> int:
+        return self.cls_deploy_time + self._buff_deploy_time
 
     def be_attacked(self, attacker:"PieceBase"):
-        self._set_hp(self.hp - attacker.attack)
+        self._set_hp(self._current_hp - attacker.get_attack())
 
     def _set_hp(self, hp:int):
-        self.hp = max(0, hp)
-
-    def _set_attack(self, attack:int):
-        self.attack = max(0, attack)
+        self._current_hp = max(0, hp)
 
     def get_board(self) -> Optional["ChessBoardBase"]:
         camp = self.get_camp()
@@ -762,32 +885,21 @@ class PieceBase(CardChessObject):
     def get_position(self) -> np.ndarray:
         return self.position
 
-    def operate_piece(self, target_piece, node):
+    def operate_piece(self, source_piece:"PieceBase", target_piece:Optional["PieceBase"], node:ActionNode):
         raise NotImplementedError("This method should be implemented in subclasses")
-
-    def clear_all_state(self):
-        self.movement_tree.clear_all_state()
-
-    def set_skill(self, skill_slot_index, skill_name:str):
-        if skill_name in self._skill_dict:
-            self._skill_slot_list[skill_slot_index] = skill_name
-        else:
-            raise ValueError(f"Skill {skill_name} not found in skill dictionary")
-        
-    def get_skill(self, skill_slot_index) -> Optional[Callable]:
-        skill_name = self._skill_slot_list[skill_slot_index]
-        if skill_name is not None:
-            return self._skill_dict.get(skill_name, None)
-        return None
 
     def request(self) -> list[PieceInteraction]:
         """请求移动到新位置，由棋盘判断是否可以移动"""
         board = self.get_board()
         assert board is not None, "Piece is not on any board"
         action_list:list[PieceInteraction] = []
-        self.clear_all_state()
-        for node, from_direction, rel_position in self.movement_tree.traverse():
-            if node == self.movement_tree:
+
+        selected_skill = self._skill_slot_list.get_selected_skill()
+        entity = selected_skill if selected_skill is not None else self
+
+        entity.clear_motion_tree_state()
+        for node, from_direction, rel_position in entity.action_tree.traverse():
+            if node == entity.action_tree:
                 continue  # 跳过根节点
             # position 是 目标地点（相对位置）
             # direction_from 是 从哪个方向过来的
@@ -811,7 +923,7 @@ class PieceBase(CardChessObject):
 
             # 棋子
             targetpiece = location.piece
-            action:PieceInteraction|None = self.operate_piece(targetpiece, node)
+            action:PieceInteraction|None = entity.operate_piece(self, targetpiece, node)
 
             if action is not None:
                 action_list.append(action)
@@ -823,8 +935,8 @@ class PieceBase(CardChessObject):
             "type": self.NAME,
             "camp": camp.obj_id_name if camp else None,
             "position": self.position.tolist(),
-            "hp": self.hp,
-            "attack": self.attack,
+            "hp": self.get_hp(),
+            "attack": self.get_attack(),
             "buff": [buff.to_dict() for buff in self.buff]
         }
     
@@ -835,12 +947,7 @@ class PieceBase(CardChessObject):
         assert "camp" in data, "Camp information missing in piece data"
         camp:str = data["camp"]
         assert isinstance(camp, str), "Camp must be a string"
-        piece_config:PieceConfig = {
-            "cost": Resource(),
-            "hp": data.get("hp", 10),
-            "attack": data.get("attack", 0)
-        }
-        piece.__class__.__init__(piece, camp, piece_config)
+        piece.__class__.__init__(piece, camp)
 
         piece.position = np.array(data.get("position", [-1, -1]))
         piece.buff = [BuffBase.from_dict(buff_data, cover=cover) for buff_data in data.get("buff", [])]
@@ -961,6 +1068,10 @@ class ChessBoardBase(CardChessObject):
             loc.piece = None
             piece.position = np.array([-1, -1])
 
+    def get_selected_location(self) -> Optional[Location]:
+        """获取当前选中的位置"""
+        return self._selected_location
+
     def select_location(self, position:np.ndarray) -> Location:
         """选择位置"""
         loc = self.get_location(position)
@@ -1011,11 +1122,12 @@ class CampBase(CardChessObject):
         self.resource = Resource()  # 矿物资源
 
         self._techs = TechNode.from_dict(load_json(r"src/service/config/tech.json"))
+        self._tech_flatten:dict[str, TechNode] = self._techs.flatten()
 
-        self._card_bank:MyOrderedDict[Card]  = MyOrderedDict({})  # 该阵营的卡牌库, 从牌库中抽牌加入手牌。
-        self._card_in_buffer:MyOrderedDict[Card]  = MyOrderedDict({})  # 该阵营的卡牌缓冲区, 每回合抽取的卡牌放在这里，然后选择其中1张加入手牌
-        self._card_in_hand:MyOrderedDict[Card]  = MyOrderedDict({})  # 该阵营拥有的卡牌列表
-        self._card_configering:Optional[Card] = None  # 当前正在配置的卡牌
+        self._card_bank:MyOrderedDict[PieceBase]  = MyOrderedDict({})  # 该阵营的卡牌库, 从牌库中抽牌加入手牌。
+        self._card_in_buffer:MyOrderedDict[PieceBase]  = MyOrderedDict({})  # 该阵营的卡牌缓冲区, 每回合抽取的卡牌放在这里，然后选择其中1张加入手牌
+        self._card_in_hand:MyOrderedDict[PieceBase]  = MyOrderedDict({})  # 该阵营拥有的卡牌列表
+        self._card_configering:Optional[PieceBase] = None  # 当前正在配置的卡牌
         self._piece_list:list[str] = []  # 该阵营拥有的棋子列表
         # 棋子死亡后回到牌库，这样就可以通过牌库来控制人口上限
         # 所有的单位、建筑（包括附属建筑）、法术、资源都通过手牌释放
@@ -1056,18 +1168,31 @@ class CampBase(CardChessObject):
         else:
             raise ValueError("Camp index must be a non-negative integer")
 
-    def get_tech_node(self) -> TechNode:
+    def can_afford(self, cost:Resource, deduct:bool=False) -> bool:
+        can_affored = self.resource.can_afford(cost)
+        if can_affored and deduct:
+            self.deduct_resources(cost)
+        return can_affored
+
+    def deduct_resources(self, cost:Resource):
+        self.resource.subtract(cost)
+
+    def get_tech_node(self, name:Optional[str] = None) -> TechNode:
+        if name is not None:
+            tech = self._tech_flatten.get(name)
+            assert tech is not None, f"Tech {name} not found"
+            return tech
         return self._techs
 
     @property
     def card_num(self) -> int:
         return len(self._card_in_hand)
 
-    def _get_from_card_bank(self, idx:int) -> Optional[Card]:
+    def _get_from_card_bank(self, idx:int) -> Optional[PieceBase]:
         # 私有方法，从牌库中获取卡牌
         return self._card_bank.get(idx)
-    
-    def random_draw_from_card_bank(self) -> list[Card]:
+
+    def random_draw_from_card_bank(self) -> list[PieceBase]:
         draw_num = 4
         draw_idx = np.random.choice(len(self._card_bank), size=min(draw_num, len(self._card_bank)), replace=False)
         draw_cards = [self._card_bank[idx] for idx in draw_idx]
@@ -1076,7 +1201,7 @@ class CampBase(CardChessObject):
             self._card_in_buffer.set(card.obj_id_name, card)
         return draw_cards
             
-    def select_card_from_buffer(self, selected_idx:list[int]) -> list[Card]:
+    def select_card_from_buffer(self, selected_idx:list[int]):
         select_num = 2
         assert select_num >= len(selected_idx), "Not enough cards in buffer to select"
         assert all(0 <= idx < len(self._card_in_buffer) for idx in selected_idx), "Selected index out of range"
@@ -1086,7 +1211,7 @@ class CampBase(CardChessObject):
             self._card_in_buffer.pop(card.obj_id_name)
             self.take_in_card(card)  # 放入手牌
 
-    def _get_card(self, idx:int|str) -> Optional[Card]:
+    def _get_card(self, idx:int|str) -> Optional[PieceBase]:
         assert isinstance(idx, (int, str)), "Card index must be int or str"
         return self._card_in_hand.get(idx)
 
@@ -1102,7 +1227,7 @@ class CampBase(CardChessObject):
         """将卡牌从 card_idx 移动到 new_position"""
         self._card_in_hand.move(card_idx, new_position)
 
-    def take_in_card(self, card: Card, position: int|None=None):
+    def take_in_card(self, card: PieceBase, position: int|None=None):
         for callback in self.take_in_card_callbacks:
             callback(card)
         card.set_camp(self)  # 设置所属阵营
@@ -1116,7 +1241,7 @@ class CampBase(CardChessObject):
     def is_configering(self) -> bool:
         return self._card_configering is not None
 
-    def card_to_config(self, card: Card|int):
+    def card_to_config(self, card: PieceBase|int):
         if isinstance(card, int):
             card_idx = card
             _card = self._get_card(card_idx)
@@ -1131,13 +1256,14 @@ class CampBase(CardChessObject):
     
     def cancel_config_card(self):
         if self.is_configering:
+            assert self._card_configering is not None
             self.take_in_card(self._card_configering)  # 放回手牌
             self._card_configering = None
 
-    def find_card_index(self, card: Card) -> int:
+    def find_card_index(self, card: PieceBase) -> int:
         return self._card_in_hand._key_list.index(card.obj_id_name)
 
-    def take_out_card(self, card: Card|int):
+    def take_out_card(self, card: PieceBase|int):
         if isinstance(card, int):
             card_idx = card
         else:
@@ -1148,7 +1274,7 @@ class CampBase(CardChessObject):
         # 取出卡牌
         return self._card_in_hand.pop(card_idx)
 
-    def remove_card(self, card: Card|int):
+    def remove_card(self, card: PieceBase|int):
         # 移除卡牌
         if isinstance(card, int):
             self._card_in_hand.pop(card)
@@ -1156,39 +1282,39 @@ class CampBase(CardChessObject):
             card_idx = self.find_card_index(card)
             self._card_in_hand.pop(card_idx)
 
-    def place_card(self, card: Card|int, position: np.ndarray) -> Optional[PieceBase]:
+    def place_card(self, card: PieceBase|int, position: np.ndarray) -> Optional[PieceBase]:
         # 修改，不是直接放置，而是放在棋盘上之后锁定手牌，进入配置状态
+        pass
+        # assert self.board is not None, "Camp's board is not set"
+
+        # if isinstance(card, int):
+        #     idx = card
+        #     _card = self._get_card(idx)
+        #     if _card is None:
+        #         print("卡牌索引无效，无法放置")
+        #         return None  # 卡牌索引无效
+        #     else:
+        #         card = _card
+
+        # if self.resource.can_afford(card.cost) is False:
+        #     print("资源不足，无法放置")
+        #     return None  # 资源不足，无法放置
         
-        assert self.board is not None, "Camp's board is not set"
-
-        if isinstance(card, int):
-            idx = card
-            _card = self._get_card(idx)
-            if _card is None:
-                print("卡牌索引无效，无法放置")
-                return None  # 卡牌索引无效
-            else:
-                card = _card
-
-        if self.resource.can_afford(card.cost) is False:
-            print("资源不足，无法放置")
-            return None  # 资源不足，无法放置
+        # if self.board.get_location(position).piece is not None:
+        #     print("该位置已有棋子，无法放置")
+        #     return None  # 该位置已有棋子，无法放置
         
-        if self.board.get_location(position).piece is not None:
-            print("该位置已有棋子，无法放置")
-            return None  # 该位置已有棋子，无法放置
-        
-        self.take_out_card(card)  # 从卡牌列表中移除
-        piece = card.create_piece(self.board)  # 传入棋盘对象
-        piece.set_camp(self)  # 设置所属阵营
+        # self.take_out_card(card)  # 从卡牌列表中移除
+        # piece = card.create_piece(self.board)  # 传入棋盘对象
+        # piece.set_camp(self)  # 设置所属阵营
 
-        self.resource.subtract(card.cost)  # 扣除资源
+        # self.resource.subtract(card.cost)  # 扣除资源
 
-        for callback in self.place_card_callbacks:
-            callback(piece)  # 传入一个新创建的棋子对象
+        # for callback in self.place_card_callbacks:
+        #     callback(piece)  # 传入一个新创建的棋子对象
 
-        self.board.place_piece(piece, position)
-        return piece
+        # self.board.place_piece(piece, position)
+        # return piece
     
     def cancel_place_card(self, piece: PieceBase):
         # 从配置状态取消， 卡牌回到手牌
@@ -1249,5 +1375,5 @@ class CampBase(CardChessObject):
         instance._piece_list = piece_list
 
         card_dicts = data.get("card_list", [])
-        instance._card_in_hand = MyOrderedDict({card_name: Card.from_dict(card_data, cover=cover) for card_name, card_data in card_dicts})
+        instance._card_in_hand = MyOrderedDict({card_name: PieceBase.from_dict(card_data, cover=cover) for card_name, card_data in card_dicts})
         return instance

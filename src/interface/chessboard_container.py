@@ -6,11 +6,12 @@ import time
 from typing import Optional
 from .gui import CCGUIManager, ButtonBase, StyleDictParaType, CCGUI, _CCGUIBase, CCGUIManager, RectLike, ButtonBase, DraggableButton, DraggableButtonSlot, CCGUIBBackground, \
     Animation, FlashAnimation, PathAnimation, FlashMoveAnimation, DissolveDownAnimation, DraggableButtonPathToSlotAnimation, DraggableButtonFlashToSlotAnimation, surface_to_ndarray
-from ..service.cardchess_base import ChessBoardBase, ChessBoardTest, PieceBase, PieceInteraction
+from ..service.cardchess_base import Location, ChessBoardBase, ChessBoardTest, PieceBase, PieceInteraction
 from ..service.camp import CampBase
 from ..service.battle import Battle
 
 import matplotlib.pyplot as plt
+
 
 
 class PieceHurtAnimation(Animation):
@@ -172,6 +173,7 @@ class ChessBoardGrid(CCGUI["ChessBoardContainer"]):
     def handle_event(self, event, delta_time:float):
         pass
 
+
     def _draw(self, screen: pygame.Surface):
         line_color = self.line_color
 
@@ -279,6 +281,13 @@ class ChessBoardBoxButton(DraggableButtonSlot["ChessBoardContainer", "PieceButto
 
             self.parent.select_location(self.pos_in_board)  # 选中该位置
 
+            # 将loc对象给到 console
+            loc = self.parent.get_selected_location()
+            console_panel = self.parent.get_console_panel()
+            assert console_panel is not None, "ChessBoardBoxButton: console_panel is not set"
+            console_panel.get_info_panel().set_current_location(loc)
+
+
             # for btn in self.parent.chessboard_movement_buttons:
             #     btn.hide()
         else:
@@ -346,7 +355,6 @@ class PieceButton(DraggableButton[ChessBoardBoxButton]):
         # self.lift_to = self.chessboard_container  # 拖动时提升到的层级
         self.set_piece(piece) 
         self._selected = False
-
 
     @property
     def binding_ui_list(self):
@@ -638,6 +646,18 @@ class ChessBoardContainer(CCGUIBBackground[CCGUIBBackground]):
         self._selected_box_button:Optional[ChessBoardBoxButton] = None  # 当前选中的棋子按钮
         self._selected_piece_button:Optional[PieceButton] = None  # 当前选中的棋子按钮
         self._actived_movement_buttons: list[MovementButton] = []  # 当前激活的移动按钮
+        
+        from .player_container import ConsolePanel
+        self._console_panel:Optional[ConsolePanel] = None  # 信息面板，后续实现
+
+    def get_console_panel(self):
+        return self._console_panel
+    
+    def set_console_panel(self, panel):
+        self._console_panel = panel
+
+    def get_selected_location(self) -> Optional[Location]:
+        return self.chessboard.get_selected_location()
 
     def select_location(self, pos:np.ndarray):
         self.chessboard.select_location(pos)

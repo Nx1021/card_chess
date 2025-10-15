@@ -239,7 +239,7 @@ class Editor(CCGUIBBackground[TopInterface]):
         self.player_panel = PlayerPanel(self, pygame.Rect((player_x, player_y), (player_w, player_h)), battle=test_battle)
 
         self.editor_panel.card_bank_interface.set_player_card_container(self.player_panel.card_container)
-
+        self.chessboard_interface.set_console_panel(self.console_panel)
         self.hide()
 
     # def _update(self, new_time: float):
